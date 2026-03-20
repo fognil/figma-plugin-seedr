@@ -14,7 +14,8 @@
       "picsum.photos",
       "fastly.picsum.photos",
       "loremflickr.com",
-      "*.staticflickr.com"
+      "*.staticflickr.com",
+      "api.openai.com"
     ]
   }
 }
