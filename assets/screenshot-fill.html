@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  width: 1920px; height: 1080px;
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: #1e1e1e;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; position: relative;
+}
+
+.mockup {
+  display: flex; gap: 40px; align-items: center;
+}
+
+/* Figma canvas mockup */
+.canvas {
+  width: 900px; height: 700px;
+  background: #2c2c2c;
+  border-radius: 12px;
+  border: 1px solid #444;
+  padding: 40px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex; gap: 20px; align-items: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.avatar {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 24px; font-weight: 700;
+  flex-shrink: 0;
+}
+
+.card-info { flex: 1; }
+.card-name { font-size: 18px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; }
+.card-email { font-size: 14px; color: #666; margin-bottom: 2px; }
+.card-phone { font-size: 14px; color: #999; }
+
+.card-row {
+  display: flex; gap: 16px;
+}
+
+.product-card {
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  width: 260px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.product-img {
+  width: 100%; height: 160px;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.product-img:nth-child(1) { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+
+.product-body { padding: 16px; }
+.product-name { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+.product-price { font-size: 18px; font-weight: 700; color: #0D99FF; margin-bottom: 4px; }
+.product-date { font-size: 12px; color: #999; }
+
+/* Plugin panel */
+.plugin {
+  width: 320px;
+  background: #2c2c2c;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  border: 1px solid #444;
+}
+
+.plugin-header {
+  padding: 10px 16px;
+  background: #383838;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid #444;
+}
+
+.plugin-title { font-size: 13px; color: #fff; font-weight: 600; }
+
+.plugin-tabs { display: flex; border-bottom: 1px solid #444; }
+.plugin-tab {
+  flex: 1; padding: 8px 0; text-align: center;
+  font-size: 12px; font-weight: 600; color: #888;
+}
+.plugin-tab.active { color: #0D99FF; border-bottom: 2px solid #0D99FF; }
+
+.plugin-body { padding: 12px; }
+
+.section-title {
+  font-size: 11px; font-weight: 600; color: #888;
+  margin-bottom: 8px; padding: 0 4px;
+}
+
+.btn-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 6px; margin-bottom: 16px;
+}
+
+.btn-grid-2 {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 6px; margin-bottom: 12px;
+}
+
+.fill-btn {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 3px; padding: 10px 4px;
+  background: #383838; border: 1px solid #444;
+  border-radius: 6px; font-size: 10px; color: #ccc;
+}
+
+.fill-btn.highlight {
+  background: #394360;
+  border-color: #0D99FF;
+  color: #7cc4f8;
+}
+
+.fill-btn-icon { font-size: 16px; }
+
+.plugin-status {
+  padding: 6px 12px; text-align: center;
+  background: #383838; border-top: 1px solid #444;
+  font-size: 10px; color: #888;
+}
+
+/* Label */
+.label {
+  position: absolute;
+  bottom: 40px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(13,153,255,0.15);
+  border: 1px solid rgba(13,153,255,0.3);
+  border-radius: 100px;
+  padding: 10px 32px;
+  color: #7cc4f8;
+  font-size: 18px; font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<div class="mockup">
+  <div class="canvas">
+    <!-- User cards -->
+    <div class="card">
+      <div class="avatar">JM</div>
+      <div class="card-info">
+        <div class="card-name">Jessica Martinez</div>
+        <div class="card-email">jessica_42@gmail.com</div>
+        <div class="card-phone">(847) 293-5160</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="avatar" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">AT</div>
+      <div class="card-info">
+        <div class="card-name">Andrew Thompson</div>
+        <div class="card-email">andrew.t@outlook.com</div>
+        <div class="card-phone">(312) 876-4023</div>
+      </div>
+    </div>
+    <!-- Product cards -->
+    <div class="card-row">
+      <div class="product-card">
+        <div class="product-img"></div>
+        <div class="product-body">
+          <div class="product-name">Wireless Headphones</div>
+          <div class="product-price">$149.99</div>
+          <div class="product-date">Mar 15, 2024</div>
+        </div>
+      </div>
+      <div class="product-card">
+        <div class="product-img" style="background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);"></div>
+        <div class="product-body">
+          <div class="product-name">Smart Watch Pro</div>
+          <div class="product-price">$299.00</div>
+          <div class="product-date">Jan 08, 2025</div>
+        </div>
+      </div>
+      <div class="product-card">
+        <div class="product-img" style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);"></div>
+        <div class="product-body">
+          <div class="product-name">Leather Backpack</div>
+          <div class="product-price">$89.50</div>
+          <div class="product-date">Nov 22, 2024</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plugin panel -->
+  <div class="plugin">
+    <div class="plugin-header">
+      <span class="plugin-title">Seedr</span>
+    </div>
+    <div class="plugin-tabs">
+      <div class="plugin-tab active">Fill</div>
+      <div class="plugin-tab">AI Copy</div>
+      <div class="plugin-tab">Settings</div>
+    </div>
+    <div class="plugin-body">
+      <div class="section-title">Text Fill</div>
+      <div class="btn-grid">
+        <div class="fill-btn highlight"><span class="fill-btn-icon">👤</span>Name</div>
+        <div class="fill-btn"><span class="fill-btn-icon">✉</span>Email</div>
+        <div class="fill-btn"><span class="fill-btn-icon">📱</span>Phone</div>
+        <div class="fill-btn"><span class="fill-btn-icon">📅</span>Date</div>
+        <div class="fill-btn"><span class="fill-btn-icon">💰</span>Price</div>
+      </div>
+      <div class="section-title">Image Fill</div>
+      <div class="btn-grid-2">
+        <div class="fill-btn"><span class="fill-btn-icon">🧑</span>Avatar</div>
+        <div class="fill-btn"><span class="fill-btn-icon">🖼</span>Image</div>
+      </div>
+      <div class="plugin-status">5 text, 2 shape selected</div>
+    </div>
+  </div>
+</div>
+
+<div class="label">1-Click Content Fill — Names, Emails, Phones, Dates, Prices, Avatars, Images</div>
+</body>
+</html>

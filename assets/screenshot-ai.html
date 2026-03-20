@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  width: 1920px; height: 1080px;
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: #1e1e1e;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; position: relative;
+}
+
+.mockup { display: flex; gap: 40px; align-items: center; }
+
+.canvas {
+  width: 900px; height: 700px;
+  background: #2c2c2c; border-radius: 12px;
+  border: 1px solid #444; padding: 40px;
+  display: flex; flex-direction: column; gap: 24px; justify-content: center; align-items: center;
+}
+
+.hero-section {
+  background: #fff; border-radius: 20px; padding: 48px; text-align: center;
+  width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.hero-badge {
+  display: inline-block; padding: 6px 16px;
+  background: #e8f4fe; color: #0D99FF;
+  border-radius: 100px; font-size: 13px; font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.hero-h1 {
+  font-size: 36px; font-weight: 800; color: #1a1a1a;
+  line-height: 1.2; margin-bottom: 12px;
+}
+
+.hero-p {
+  font-size: 16px; color: #666; line-height: 1.6;
+  max-width: 500px; margin: 0 auto 24px;
+}
+
+.hero-cta {
+  display: inline-block; padding: 14px 36px;
+  background: #0D99FF; color: white;
+  border-radius: 12px; font-size: 16px; font-weight: 700;
+}
+
+/* Variations */
+.variations {
+  display: flex; gap: 16px; width: 100%;
+}
+
+.var-card {
+  flex: 1; background: #fff; border-radius: 12px; padding: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.var-label {
+  font-size: 11px; font-weight: 700; color: #0D99FF;
+  background: #e8f4fe; padding: 3px 10px; border-radius: 4px;
+  display: inline-block; margin-bottom: 12px;
+}
+
+.var-text { font-size: 14px; color: #333; line-height: 1.5; }
+
+/* Plugin */
+.plugin {
+  width: 320px; background: #2c2c2c;
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  border: 1px solid #444;
+}
+
+.plugin-header {
+  padding: 10px 16px; background: #383838;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid #444;
+}
+
+.plugin-title { font-size: 13px; color: #fff; font-weight: 600; }
+
+.plugin-tabs { display: flex; border-bottom: 1px solid #444; }
+.plugin-tab {
+  flex: 1; padding: 8px 0; text-align: center;
+  font-size: 12px; font-weight: 600; color: #888;
+}
+.plugin-tab.active { color: #0D99FF; border-bottom: 2px solid #0D99FF; }
+
+.plugin-body { padding: 12px; }
+
+.section-title {
+  font-size: 11px; font-weight: 600; color: #888;
+  margin-bottom: 8px; padding: 0 4px;
+}
+
+.copy-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 5px; margin-bottom: 14px;
+}
+
+.copy-btn {
+  padding: 8px 4px; text-align: center;
+  background: #383838; border: 1px solid #444;
+  border-radius: 6px; font-size: 10px; color: #ccc;
+}
+
+.copy-btn.active {
+  background: #394360; border-color: #0D99FF; color: #7cc4f8;
+}
+
+.option-row {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+
+.option-label { font-size: 11px; color: #888; min-width: 56px; }
+
+.option-select {
+  flex: 1; height: 28px; padding: 0 8px;
+  background: #2c2c2c; border: 1px solid #444;
+  border-radius: 6px; font-size: 11px; color: #ccc;
+}
+
+.checkbox-row {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; color: #888; padding: 4px;
+  margin-bottom: 10px;
+}
+
+.checkbox { width: 14px; height: 14px; accent-color: #0D99FF; }
+
+.generate-btn {
+  width: 100%; height: 32px;
+  background: #0D99FF; border: none; border-radius: 6px;
+  color: white; font-size: 12px; font-weight: 700;
+}
+
+.plugin-status {
+  padding: 6px 12px; text-align: center;
+  background: #383838; border-top: 1px solid #444;
+  font-size: 10px; color: #888; margin-top: 12px;
+}
+
+.label {
+  position: absolute;
+  bottom: 40px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(13,153,255,0.15);
+  border: 1px solid rgba(13,153,255,0.3);
+  border-radius: 100px;
+  padding: 10px 32px;
+  color: #7cc4f8;
+  font-size: 18px; font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<div class="mockup">
+  <div class="canvas">
+    <div class="hero-section">
+      <div class="hero-badge">New Feature</div>
+      <div class="hero-h1">Transform Your Workflow<br>with Smart Automation</div>
+      <div class="hero-p">Streamline your design process and ship faster with AI-powered tools that understand your creative intent.</div>
+      <div class="hero-cta">Get Started Free</div>
+    </div>
+
+    <div class="variations">
+      <div class="var-card">
+        <div class="var-label">Version A</div>
+        <div class="var-text">Transform Your Workflow with Smart Automation</div>
+      </div>
+      <div class="var-card">
+        <div class="var-label">Version B</div>
+        <div class="var-text">Design Smarter, Ship Faster with AI-Powered Tools</div>
+      </div>
+      <div class="var-card">
+        <div class="var-label">Version C</div>
+        <div class="var-text">The Future of Design is Here — Powered by AI</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="plugin">
+    <div class="plugin-header">
+      <span class="plugin-title">Seedr</span>
+    </div>
+    <div class="plugin-tabs">
+      <div class="plugin-tab">Fill</div>
+      <div class="plugin-tab active">AI Copy</div>
+      <div class="plugin-tab">Settings</div>
+    </div>
+    <div class="plugin-body">
+      <div class="section-title">Copy Type</div>
+      <div class="copy-grid">
+        <div class="copy-btn active">Headline</div>
+        <div class="copy-btn">Tagline</div>
+        <div class="copy-btn">CTA</div>
+        <div class="copy-btn">Desc</div>
+        <div class="copy-btn">Bio</div>
+        <div class="copy-btn">Rewrite</div>
+        <div class="copy-btn">Shorten</div>
+        <div class="copy-btn">Translate</div>
+        <div class="copy-btn">Custom</div>
+      </div>
+
+      <div class="option-row">
+        <span class="option-label">Tone</span>
+        <div class="option-select">Professional</div>
+      </div>
+      <div class="option-row">
+        <span class="option-label">Language</span>
+        <div class="option-select">English</div>
+      </div>
+
+      <div class="checkbox-row">
+        <div class="checkbox">☑</div>
+        <span>A/B Variations (fill multiple layers with different versions)</span>
+      </div>
+
+      <div class="generate-btn">Generate & Apply</div>
+      <div class="plugin-status">3 text selected</div>
+    </div>
+  </div>
+</div>
+
+<div class="label">AI Copywriting — Headlines, Taglines, CTAs, Descriptions + A/B Variations</div>
+</body>
+</html>
