@@ -8,14 +8,14 @@
   "editorType": ["figma"],
   "networkAccess": {
     "allowedDomains": [
-      "api.dicebear.com",
-      "ui-avatars.com",
-      "i.pravatar.cc",
-      "picsum.photos",
-      "fastly.picsum.photos",
-      "loremflickr.com",
-      "*.staticflickr.com",
-      "api.openai.com"
+      "https://api.dicebear.com",
+      "https://ui-avatars.com",
+      "https://i.pravatar.cc",
+      "https://picsum.photos",
+      "https://fastly.picsum.photos",
+      "https://loremflickr.com",
+      "https://*.staticflickr.com",
+      "https://api.openai.com"
     ]
   }
 }
