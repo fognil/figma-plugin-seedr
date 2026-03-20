@@ -317,8 +317,8 @@ async function importJson(data: JsonDataRow[]) {
 
     // Cycle through data rows
     const row = data[counter % data.length]
-    const value = row[key] || row[keyLower]
-    if (!value) { skipped++; continue }
+    const value = row[key] !== undefined ? row[key] : row[keyLower]
+    if (value === undefined || value === null) { skipped++; continue }
     try {
       await loadFontsForNode(node)
       node.characters = String(value)
