@@ -85,7 +85,10 @@ export async function generateAICopy(
   }
 
   const data = await response.json()
-  const text = data.choices?.[0]?.message?.content?.trim()
+  const choices = data.choices
+  const text = (choices && choices[0] && choices[0].message && choices[0].message.content)
+    ? choices[0].message.content.trim()
+    : ''
   if (!text) throw new Error('No response from OpenAI')
 
   return text

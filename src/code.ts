@@ -141,7 +141,7 @@ async function fillImages(category: 'avatar' | 'image', options: import('./types
       await fillNodeWithImage(node, url)
       filled++
     } catch (e: any) {
-      lastError = e?.message || 'Image load failed'
+      lastError = (e && e.message) ? e.message : 'Image load failed'
       console.error(`Fill image fail "${node.name}":`, e)
     }
   }

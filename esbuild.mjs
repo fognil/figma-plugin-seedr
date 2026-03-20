@@ -11,7 +11,7 @@ const sandboxConfig = {
   outfile: 'dist/code.js',
   format: 'iife',
   platform: 'neutral',
-  target: 'es2020',
+  target: 'es2017',
   logLevel: 'info',
 }
 
