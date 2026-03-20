@@ -2,12 +2,17 @@ import { render } from 'preact'
 import { useState, useEffect, useCallback } from 'preact/hooks'
 import type { Category, GeneratorOptions, SandboxMessage, UIMessage } from '../types'
 
-const CATEGORIES: { id: Category; icon: string; label: string }[] = [
+const TEXT_CATEGORIES: { id: Category; icon: string; label: string }[] = [
   { id: 'name', icon: '👤', label: 'Name' },
   { id: 'email', icon: '✉', label: 'Email' },
   { id: 'phone', icon: '📱', label: 'Phone' },
   { id: 'date', icon: '📅', label: 'Date' },
   { id: 'price', icon: '💰', label: 'Price' },
+]
+
+const IMAGE_CATEGORIES: { id: Category; icon: string; label: string }[] = [
+  { id: 'avatar', icon: '🧑', label: 'Avatar' },
+  { id: 'image', icon: '🖼', label: 'Image' },
 ]
 
 const LOCALES = [
@@ -41,17 +46,49 @@ const CURRENCIES = [
   { value: 'krw', label: 'KRW (₩)' },
 ]
 
+const AVATAR_STYLES = [
+  { value: 'avataaars', label: 'Cartoon' },
+  { value: 'adventurer', label: 'Adventurer' },
+  { value: 'big-smile', label: 'Big Smile' },
+  { value: 'lorelei', label: 'Lorelei' },
+  { value: 'micah', label: 'Micah' },
+  { value: 'pixel-art', label: 'Pixel Art' },
+  { value: 'notionists', label: 'Notionists' },
+  { value: 'fun-emoji', label: 'Emoji' },
+  { value: 'photo', label: 'Real Photo' },
+  { value: 'initials', label: 'Initials' },
+]
+
+const IMG_CATEGORIES = [
+  { value: 'random', label: 'Random' },
+  { value: 'food', label: 'Food' },
+  { value: 'nature', label: 'Nature' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'technology', label: 'Tech' },
+  { value: 'business', label: 'Business' },
+  { value: 'architecture', label: 'Architecture' },
+  { value: 'fashion', label: 'Fashion' },
+  { value: 'people', label: 'People' },
+  { value: 'animals', label: 'Animals' },
+  { value: 'city', label: 'City' },
+]
+
 function App() {
   const [textCount, setTextCount] = useState(0)
+  const [imageCount, setImageCount] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
   const [showOptions, setShowOptions] = useState(false)
 
-  // Options state
+  // Text options
   const [locale, setLocale] = useState('en')
   const [phoneCountry, setPhoneCountry] = useState('us')
   const [gender, setGender] = useState<'any' | 'male' | 'female'>('any')
   const [dateFormat, setDateFormat] = useState('iso')
   const [currency, setCurrency] = useState('usd')
+
+  // Image options
+  const [avatarStyle, setAvatarStyle] = useState('avataaars')
+  const [imageCategory, setImageCategory] = useState('random')
 
   useEffect(() => {
     const handler = (event: MessageEvent) => {
@@ -59,28 +96,35 @@ function App() {
       if (!msg) return
 
       if (msg.type === 'selection-changed') {
-        setTextCount(msg.count)
+        setTextCount(msg.textCount)
+        setImageCount(msg.imageCount)
       } else if (msg.type === 'fill-complete') {
-        showToastMsg(`Filled ${msg.filled} layer${msg.filled !== 1 ? 's' : ''}${msg.skipped ? `, ${msg.skipped} skipped` : ''}`, true)
+        showToastMsg(`Filled ${msg.filled} layer${msg.filled !== 1 ? 's' : ''}${msg.skipped ? `, ${msg.skipped} skipped` : ''}`)
       } else if (msg.type === 'fill-error') {
-        showToastMsg(msg.message, false)
+        showToastMsg(msg.message)
       }
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
   }, [])
 
-  const showToastMsg = useCallback((text: string, success: boolean = false) => {
+  const showToastMsg = useCallback((text: string) => {
     setToast(text)
-    setTimeout(() => setToast(null), 2000)
+    setTimeout(() => setToast(null), 2500)
   }, [])
 
   const getOptions = useCallback((category: Category): GeneratorOptions => {
     const effectiveLocale = category === 'phone' ? phoneCountry : locale
-    return { locale: effectiveLocale, gender, format: dateFormat, currency }
-  }, [locale, phoneCountry, gender, dateFormat, currency])
+    return {
+      locale: effectiveLocale,
+      gender,
+      format: dateFormat,
+      currency,
+      avatarStyle,
+      imageCategory,
+    }
+  }, [locale, phoneCountry, gender, dateFormat, currency, avatarStyle, imageCategory])
 
-  // Quick Fill: 1-click fill
   const handleQuickFill = useCallback((category: Category) => {
     const msg: UIMessage = {
       type: 'fill-selection',
@@ -93,24 +137,43 @@ function App() {
   const handleAutoFill = useCallback(() => {
     const msg: UIMessage = {
       type: 'auto-fill',
-      options: getOptions('name'), // auto-fill uses defaults
+      options: getOptions('name'),
     }
     parent.postMessage({ pluginMessage: msg }, '*')
   }, [getOptions])
 
-  const disabled = textCount === 0
+  const hasText = textCount > 0
+  const hasImage = imageCount > 0
 
   return (
     <div>
       <div class="container">
-        {/* Quick Fill — 1-click buttons */}
+        {/* Text Fill */}
         <div class="section">
-          <div class="section-title">Quick Fill</div>
+          <div class="section-title">Text Fill</div>
           <div class="quick-fill">
-            {CATEGORIES.map((cat) => (
+            {TEXT_CATEGORIES.map((cat) => (
               <button
                 class="quick-btn"
-                disabled={disabled}
+                disabled={!hasText}
+                onClick={() => handleQuickFill(cat.id)}
+                title={`Fill with ${cat.label}`}
+              >
+                <span class="quick-btn-icon">{cat.icon}</span>
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Image Fill */}
+        <div class="section">
+          <div class="section-title">Image Fill</div>
+          <div class="quick-fill quick-fill-2">
+            {IMAGE_CATEGORIES.map((cat) => (
+              <button
+                class="quick-btn"
+                disabled={!hasImage}
                 onClick={() => handleQuickFill(cat.id)}
                 title={`Fill with ${cat.label}`}
               >
@@ -162,6 +225,21 @@ function App() {
                   {CURRENCIES.map((c) => <option value={c.value}>{c.label}</option>)}
                 </select>
               </div>
+
+              <div class="divider" />
+
+              <div class="option-row">
+                <span class="option-label">Avatar</span>
+                <select class="option-select" value={avatarStyle} onChange={(e) => setAvatarStyle((e.target as HTMLSelectElement).value)}>
+                  {AVATAR_STYLES.map((s) => <option value={s.value}>{s.label}</option>)}
+                </select>
+              </div>
+              <div class="option-row">
+                <span class="option-label">Image</span>
+                <select class="option-select" value={imageCategory} onChange={(e) => setImageCategory((e.target as HTMLSelectElement).value)}>
+                  {IMG_CATEGORIES.map((c) => <option value={c.value}>{c.label}</option>)}
+                </select>
+              </div>
             </div>
           )}
         </div>
@@ -181,7 +259,7 @@ function App() {
           </div>
           <button
             class="btn btn-secondary"
-            disabled={disabled}
+            disabled={!hasText}
             onClick={handleAutoFill}
           >
             Auto Fill by Layer Name
@@ -191,14 +269,17 @@ function App() {
 
       {/* Status bar */}
       <div class="status-bar">
-        {textCount > 0
-          ? `${textCount} text layer${textCount !== 1 ? 's' : ''} selected`
-          : 'Select text layers to fill'
+        {(hasText || hasImage)
+          ? [
+              hasText ? `${textCount} text` : '',
+              hasImage ? `${imageCount} shape` : '',
+            ].filter(Boolean).join(', ') + ' selected'
+          : 'Select layers to fill'
         }
       </div>
 
       {/* Toast */}
-      {toast && <div class={`toast success`}>{toast}</div>}
+      {toast && <div class="toast success">{toast}</div>}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { Category, GeneratorOptions } from '../types'
+import type { TextCategory, GeneratorOptions } from '../types'
 import { generateName } from './name'
 import { generateEmail } from './email'
 import { generatePhone } from './phone'
@@ -7,7 +7,7 @@ import { generatePrice } from './price'
 
 type Generator = (options: GeneratorOptions) => string
 
-const generators: Record<Category, Generator> = {
+const generators: Record<TextCategory, Generator> = {
   name: generateName,
   email: generateEmail,
   phone: generatePhone,
@@ -15,6 +15,9 @@ const generators: Record<Category, Generator> = {
   price: generatePrice,
 }
 
-export function generate(category: Category, options: GeneratorOptions = {}): string {
+export function generate(category: TextCategory, options: GeneratorOptions = {}): string {
   return generators[category](options)
 }
+
+export { generateAvatarUrl, AVATAR_STYLES } from './avatar'
+export { generateImageUrl, IMAGE_CATEGORIES } from './image'

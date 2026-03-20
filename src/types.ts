@@ -1,10 +1,14 @@
-export type Category = 'name' | 'email' | 'phone' | 'date' | 'price'
+export type TextCategory = 'name' | 'email' | 'phone' | 'date' | 'price'
+export type ImageCategory = 'avatar' | 'image'
+export type Category = TextCategory | ImageCategory
 
 export interface GeneratorOptions {
   locale?: string
   gender?: 'male' | 'female' | 'any'
   format?: string
   currency?: string
+  avatarStyle?: string
+  imageCategory?: string
 }
 
 // UI -> Sandbox messages
@@ -14,6 +18,6 @@ export type UIMessage =
 
 // Sandbox -> UI messages
 export type SandboxMessage =
-  | { type: 'selection-changed'; count: number }
+  | { type: 'selection-changed'; textCount: number; imageCount: number }
   | { type: 'fill-complete'; filled: number; skipped: number }
   | { type: 'fill-error'; message: string }

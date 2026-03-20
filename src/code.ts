@@ -1,57 +1,67 @@
-import type { UIMessage, SandboxMessage } from './types'
-import { generate } from './generators'
+import type { UIMessage, SandboxMessage, TextCategory } from './types'
+import { generate, generateAvatarUrl, generateImageUrl } from './generators'
 import { parseLayerTag } from './utils/parser'
-import { findDirectTextNodes, findTextNodesDeep, loadFontsForNode } from './utils/text'
+import {
+  findDirectTextNodes, findTextNodesDeep,
+  findDirectImageNodes,
+  loadFontsForNode, fillNodeWithImage,
+} from './utils/text'
 
-figma.showUI(__html__, { width: 280, height: 320, themeColors: true })
+figma.showUI(__html__, { width: 280, height: 360, themeColors: true })
 
 // Notify UI about current selection
 function notifySelectionChange() {
-  const directText = findDirectTextNodes(figma.currentPage.selection)
-  const deepText = findTextNodesDeep(figma.currentPage.selection)
+  const selection = figma.currentPage.selection
+
+  let directText = findDirectTextNodes(selection)
+  const textCount = directText.length > 0
+    ? directText.length
+    : findTextNodesDeep(selection).length
+
+  const directImages = findDirectImageNodes(selection)
+  const imageCount = directImages.length
+
   const msg: SandboxMessage = {
     type: 'selection-changed',
-    count: directText.length > 0 ? directText.length : deepText.length,
+    textCount,
+    imageCount,
   }
   figma.ui.postMessage(msg)
 }
 
-// Listen for selection changes
 figma.on('selectionchange', notifySelectionChange)
-
-// Send initial selection state
 notifySelectionChange()
 
 // Handle messages from UI
 figma.ui.onmessage = async (msg: UIMessage) => {
   if (msg.type === 'fill-selection') {
-    await fillSelection(msg.category, msg.options)
+    const { category, options } = msg
+
+    if (category === 'avatar' || category === 'image') {
+      await fillImages(category, options)
+    } else {
+      await fillText(category, options)
+    }
   } else if (msg.type === 'auto-fill') {
     await autoFill(msg.options)
   }
 }
 
-async function fillSelection(
-  category: import('./types').Category,
+async function fillText(
+  category: TextCategory,
   options: import('./types').GeneratorOptions
 ) {
-  // Manual fill: only fill directly selected text layers
-  // If user selected frames/groups, still recurse but each gets unique value
   let textNodes = findDirectTextNodes(figma.currentPage.selection)
-
-  // Fallback: if no direct text layers, recurse into children
   if (textNodes.length === 0) {
     textNodes = findTextNodesDeep(figma.currentPage.selection)
   }
 
   if (textNodes.length === 0) {
-    const msg: SandboxMessage = { type: 'fill-error', message: 'No text layers selected' }
-    figma.ui.postMessage(msg)
+    figma.ui.postMessage({ type: 'fill-error', message: 'No text layers selected' } as SandboxMessage)
     return
   }
 
   let filled = 0
-
   for (const node of textNodes) {
     try {
       await loadFontsForNode(node)
@@ -62,21 +72,55 @@ async function fillSelection(
     }
   }
 
-  const msg: SandboxMessage = {
-    type: 'fill-complete',
-    filled,
-    skipped: textNodes.length - filled,
+  figma.ui.postMessage({
+    type: 'fill-complete', filled, skipped: textNodes.length - filled,
+  } as SandboxMessage)
+}
+
+async function fillImages(
+  category: 'avatar' | 'image',
+  options: import('./types').GeneratorOptions
+) {
+  const imageNodes = findDirectImageNodes(figma.currentPage.selection)
+
+  if (imageNodes.length === 0) {
+    figma.ui.postMessage({ type: 'fill-error', message: 'No shape layers selected (rectangle, ellipse, etc.)' } as SandboxMessage)
+    return
   }
-  figma.ui.postMessage(msg)
+
+  let filled = 0
+  for (const node of imageNodes) {
+    try {
+      const w = Math.round(node.width)
+      const h = Math.round(node.height)
+      // Clamp size for API (min 50, max 1000)
+      const width = Math.max(50, Math.min(w, 1000))
+      const height = Math.max(50, Math.min(h, 1000))
+
+      let url: string
+      if (category === 'avatar') {
+        url = generateAvatarUrl(options)
+      } else {
+        url = generateImageUrl(options, width, height)
+      }
+
+      await fillNodeWithImage(node, url)
+      filled++
+    } catch (e) {
+      console.error(`Failed to fill image "${node.name}":`, e)
+    }
+  }
+
+  figma.ui.postMessage({
+    type: 'fill-complete', filled, skipped: imageNodes.length - filled,
+  } as SandboxMessage)
 }
 
 async function autoFill(options: import('./types').GeneratorOptions) {
-  // Auto-fill: always recurse deep to find tagged layers
   const textNodes = findTextNodesDeep(figma.currentPage.selection)
 
   if (textNodes.length === 0) {
-    const msg: SandboxMessage = { type: 'fill-error', message: 'No text layers selected' }
-    figma.ui.postMessage(msg)
+    figma.ui.postMessage({ type: 'fill-error', message: 'No text layers selected' } as SandboxMessage)
     return
   }
 
@@ -100,6 +144,5 @@ async function autoFill(options: import('./types').GeneratorOptions) {
     }
   }
 
-  const msg: SandboxMessage = { type: 'fill-complete', filled, skipped }
-  figma.ui.postMessage(msg)
+  figma.ui.postMessage({ type: 'fill-complete', filled, skipped } as SandboxMessage)
 }

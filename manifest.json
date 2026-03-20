@@ -7,6 +7,14 @@
   "documentAccess": "dynamic-page",
   "editorType": ["figma"],
   "networkAccess": {
-    "allowedDomains": ["none"]
+    "allowedDomains": [
+      "api.dicebear.com",
+      "ui-avatars.com",
+      "i.pravatar.cc",
+      "picsum.photos",
+      "fastly.picsum.photos",
+      "loremflickr.com",
+      "*.staticflickr.com"
+    ]
   }
 }
