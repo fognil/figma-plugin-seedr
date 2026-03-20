@@ -1,0 +1,24 @@
+{
+  "male": [
+    "An", "Bảo", "Bình", "Cường", "Dũng", "Đạt", "Đức", "Duy",
+    "Hải", "Hiếu", "Hoàng", "Hùng", "Huy", "Khải", "Khánh",
+    "Khoa", "Kiên", "Lâm", "Long", "Minh", "Nam", "Nghĩa",
+    "Nhật", "Phong", "Phúc", "Quân", "Quang", "Sơn", "Tài",
+    "Thắng", "Thành", "Thiện", "Thuận", "Tiến", "Toàn", "Trí",
+    "Trung", "Tú", "Tuấn", "Vinh", "Vũ", "Anh Khoa", "Gia Bảo",
+    "Minh Đức", "Quốc Anh", "Thanh Tùng", "Trọng Nhân", "Xuân Hưng"
+  ],
+  "female": [
+    "Anh", "Chi", "Diễm", "Dung", "Giang", "Hà", "Hạnh",
+    "Hiền", "Hoa", "Hồng", "Hương", "Khánh", "Lan", "Linh",
+    "Mai", "My", "Nga", "Ngọc", "Nhung", "Nhi", "Phương",
+    "Quỳnh", "Thảo", "Thanh", "Thị", "Thu", "Thủy", "Trang",
+    "Trinh", "Trúc", "Tuyết", "Uyên", "Vân", "Yến", "Bảo Ngọc",
+    "Khánh Linh", "Minh Anh", "Phương Anh", "Thanh Hằng", "Thùy Linh"
+  ],
+  "lastNames": [
+    "Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan",
+    "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương",
+    "Lý", "Đào", "Đinh", "Lương", "Mai", "Trịnh", "Tạ", "Cao"
+  ]
+}

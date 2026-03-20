@@ -1,0 +1,11 @@
+{
+  "formats": {
+    "iso": "YYYY-MM-DD",
+    "us": "MM/DD/YYYY",
+    "eu": "DD/MM/YYYY",
+    "long-en": "MMM DD, YYYY",
+    "long-vi": "DD tháng MM, YYYY",
+    "short": "DD/MM/YY",
+    "dot": "DD.MM.YYYY"
+  }
+}

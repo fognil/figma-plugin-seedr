@@ -1,0 +1,23 @@
+{
+  "male": [
+    "James", "John", "Robert", "Michael", "William", "David", "Richard",
+    "Joseph", "Thomas", "Christopher", "Daniel", "Matthew", "Anthony",
+    "Mark", "Steven", "Andrew", "Joshua", "Kevin", "Brian", "Ryan",
+    "Nathan", "Alex", "Tyler", "Ethan", "Noah", "Liam", "Oliver",
+    "Lucas", "Mason", "Logan", "Jack", "Henry", "Owen", "Leo", "Ben"
+  ],
+  "female": [
+    "Mary", "Jennifer", "Linda", "Patricia", "Elizabeth", "Barbara",
+    "Susan", "Jessica", "Sarah", "Karen", "Emily", "Emma", "Olivia",
+    "Sophia", "Isabella", "Mia", "Charlotte", "Amelia", "Harper",
+    "Evelyn", "Abigail", "Ella", "Grace", "Chloe", "Lily", "Aria",
+    "Zoey", "Hannah", "Nora", "Riley", "Stella", "Violet", "Hazel"
+  ],
+  "lastNames": [
+    "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia",
+    "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez",
+    "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson",
+    "Martin", "Lee", "Thompson", "White", "Harris", "Clark", "Lewis",
+    "Robinson", "Walker", "Young", "Allen", "King", "Wright", "Hill"
+  ]
+}

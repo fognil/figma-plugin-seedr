@@ -1,0 +1,9 @@
+{
+  "currencies": {
+    "vnd": { "symbol": "₫", "min": 10000, "max": 5000000, "decimals": 0, "position": "after", "separator": ".", "grouping": "." },
+    "usd": { "symbol": "$", "min": 1, "max": 999, "decimals": 2, "position": "before", "separator": ".", "grouping": "," },
+    "eur": { "symbol": "€", "min": 1, "max": 999, "decimals": 2, "position": "after", "separator": ",", "grouping": "." },
+    "jpy": { "symbol": "¥", "min": 100, "max": 99999, "decimals": 0, "position": "before", "separator": ".", "grouping": "," },
+    "krw": { "symbol": "₩", "min": 1000, "max": 999000, "decimals": 0, "position": "before", "separator": ".", "grouping": "," }
+  }
+}
