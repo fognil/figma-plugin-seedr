@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { useState, useEffect, useCallback } from 'preact/hooks'
+import { useState, useEffect, useCallback, useRef } from 'preact/hooks'
 import type { Category, GeneratorOptions, SandboxMessage, UIMessage, AICopyType, AITone, Preset } from '../types'
 
 // ── Constants ──
@@ -139,8 +139,11 @@ function App() {
     return () => window.removeEventListener('message', handler)
   }, [])
 
+  const toastTimer = useRef<number>(0)
   const showToastMsg = useCallback((text: string) => {
-    setToast(text); setTimeout(() => setToast(null), 2500)
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    setToast(text)
+    toastTimer.current = window.setTimeout(() => setToast(null), 2500)
   }, [])
 
   const getOptions = useCallback((category: Category): GeneratorOptions => ({
@@ -380,12 +383,45 @@ function App() {
   )
 }
 
+// CSV parser that handles quoted fields with commas
+function parseCsvLine(line: string): string[] {
+  const fields: string[] = []
+  let current = ''
+  let inQuotes = false
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (inQuotes) {
+      if (ch === '"') {
+        if (i + 1 < line.length && line[i + 1] === '"') {
+          current += '"'; i++ // escaped quote
+        } else {
+          inQuotes = false
+        }
+      } else {
+        current += ch
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true
+      } else if (ch === ',') {
+        fields.push(current.trim())
+        current = ''
+      } else {
+        current += ch
+      }
+    }
+  }
+  fields.push(current.trim())
+  return fields
+}
+
 function parseCsv(text: string): Record<string, string>[] {
-  const lines = text.trim().split('\n')
+  const lines = text.trim().split('\n').map((l) => l.replace(/\r$/, ''))
   if (lines.length < 2) return []
-  const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''))
-  return lines.slice(1).map((line) => {
-    const values = line.split(',').map((v) => v.trim().replace(/^"|"$/g, ''))
+  const headers = parseCsvLine(lines[0])
+  return lines.slice(1).filter((l) => l.trim()).map((line) => {
+    const values = parseCsvLine(line)
     const row: Record<string, string> = {}
     headers.forEach((h, i) => { row[h] = values[i] || '' })
     return row

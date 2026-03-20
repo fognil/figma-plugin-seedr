@@ -19,12 +19,13 @@ const BRAND_VOICE_STORAGE = 'seedr-brand-voice'
 function notifySelectionChange() {
   const selection = figma.currentPage.selection
   const directText = findDirectTextNodes(selection)
-  const textCount = directText.length > 0 ? directText.length : findTextNodesDeep(selection).length
-  const imageCount = findDirectImageNodes(selection).length
+  const deepText = directText.length > 0 ? directText : findTextNodesDeep(selection)
+  const textCount = deepText.length
+  const directImages = findDirectImageNodes(selection)
+  const imageCount = directImages.length > 0 ? directImages.length : findImageNodesDeep(selection).length
 
   let selectedText: string | undefined
-  const firstText = directText[0] || findTextNodesDeep(selection)[0]
-  if (firstText) selectedText = firstText.characters
+  if (deepText[0]) selectedText = deepText[0].characters
 
   figma.ui.postMessage({
     type: 'selection-changed', textCount, imageCount, selectedText,
@@ -131,6 +132,7 @@ async function fillImages(category: 'avatar' | 'image', options: import('./types
   }
 
   let filled = 0
+  let lastError = ''
   for (const node of imageNodes) {
     try {
       const width = Math.max(50, Math.min(Math.round(node.width), 1000))
@@ -138,9 +140,17 @@ async function fillImages(category: 'avatar' | 'image', options: import('./types
       const url = category === 'avatar' ? generateAvatarUrl(options) : generateImageUrl(options, width, height)
       await fillNodeWithImage(node, url)
       filled++
-    } catch (e) { console.error(`Fill image fail "${node.name}":`, e) }
+    } catch (e: any) {
+      lastError = e?.message || 'Image load failed'
+      console.error(`Fill image fail "${node.name}":`, e)
+    }
   }
-  figma.ui.postMessage({ type: 'fill-complete', filled, skipped: imageNodes.length - filled } as SandboxMessage)
+  const skipped = imageNodes.length - filled
+  if (filled === 0 && lastError) {
+    figma.ui.postMessage({ type: 'fill-error', message: `Image fill failed: ${lastError}` } as SandboxMessage)
+  } else {
+    figma.ui.postMessage({ type: 'fill-complete', filled, skipped } as SandboxMessage)
+  }
 }
 
 async function bulkFill(category: import('./types').Category, options: import('./types').GeneratorOptions) {
@@ -269,6 +279,8 @@ async function applyPreset(preset: Preset) {
       node.name.toLowerCase().includes(m.pattern.toLowerCase())
     )
     if (!mapping) { skipped++; continue }
+    // Skip image categories in preset — presets only work for text nodes
+    if (mapping.category === 'avatar' || mapping.category === 'image') { skipped++; continue }
     try {
       await loadFontsForNode(node)
       node.characters = generate(mapping.category as TextCategory, mapping.options)
@@ -285,17 +297,27 @@ async function importJson(data: JsonDataRow[]) {
     return
   }
 
-  // Match text nodes by name to JSON keys
-  // Use first row of data for now (future: cycle through rows for repeated components)
-  const row = data[0]
-  if (!row) {
+  if (data.length === 0) {
     figma.ui.postMessage({ type: 'fill-error', message: 'No data rows found' } as SandboxMessage)
     return
   }
 
+  // Group text nodes by name to cycle through data rows
+  // e.g. 3 nodes named "name" + 3 data rows → each gets a different row
+  const nameCounters: Record<string, number> = {}
+
   let filled = 0, skipped = 0
   for (const node of textNodes) {
-    const value = row[node.name] || row[node.name.toLowerCase()]
+    const key = node.name
+    const keyLower = key.toLowerCase()
+
+    // Track how many times we've seen this name
+    const counter = nameCounters[keyLower] || 0
+    nameCounters[keyLower] = counter + 1
+
+    // Cycle through data rows
+    const row = data[counter % data.length]
+    const value = row[key] || row[keyLower]
     if (!value) { skipped++; continue }
     try {
       await loadFontsForNode(node)

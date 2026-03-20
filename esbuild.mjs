@@ -58,26 +58,17 @@ async function build() {
 }
 
 if (isWatch) {
-  // Simple poll-based watch
-  build()
-  const chokidar = async () => {
-    const { context } = esbuild
-    // Rebuild sandbox in watch mode
-    const sandboxCtx = await esbuild.context(sandboxConfig)
-    await sandboxCtx.watch()
-
-    // For UI, we need to rebuild the full HTML on each change
-    // Use a simple file watcher approach
+  build().then(() => {
+    const watchExts = ['.ts', '.tsx', '.css', '.json']
     console.log('👀 Watching for changes...')
     const srcDir = path.resolve('src')
     fs.watch(srcDir, { recursive: true }, async (event, filename) => {
-      if (filename && (filename.endsWith('.ts') || filename.endsWith('.tsx') || filename.endsWith('.css'))) {
+      if (filename && watchExts.some((ext) => filename.endsWith(ext))) {
         console.log(`🔄 Rebuilding (${filename} changed)...`)
         try { await build() } catch (e) { console.error(e) }
       }
     })
-  }
-  chokidar()
+  })
 } else {
   build()
 }
