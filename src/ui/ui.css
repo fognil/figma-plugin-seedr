@@ -281,6 +281,14 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  text-align: center;
+  width: 100%;
+}
+
+.btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .btn-primary {
