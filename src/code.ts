@@ -1,50 +1,40 @@
-import type { UIMessage, SandboxMessage, TextCategory } from './types'
+import type { UIMessage, SandboxMessage, TextCategory, Preset, JsonDataRow } from './types'
 import { generate, generateAvatarUrl, generateImageUrl } from './generators'
 import { generateAICopy } from './generators/ai'
 import { parseLayerTag } from './utils/parser'
 import {
   findDirectTextNodes, findTextNodesDeep,
-  findDirectImageNodes,
+  findDirectImageNodes, findImageNodesDeep,
   loadFontsForNode, fillNodeWithImage,
 } from './utils/text'
 
 figma.showUI(__html__, { width: 300, height: 520, themeColors: true })
 
-// API key storage
 const API_KEY_STORAGE = 'seedr-openai-api-key'
+const PRESETS_STORAGE = 'seedr-presets'
 
-// Notify UI about current selection
+// ── Selection Change ──
+
 function notifySelectionChange() {
   const selection = figma.currentPage.selection
-
   const directText = findDirectTextNodes(selection)
-  const textCount = directText.length > 0
-    ? directText.length
-    : findTextNodesDeep(selection).length
+  const textCount = directText.length > 0 ? directText.length : findTextNodesDeep(selection).length
+  const imageCount = findDirectImageNodes(selection).length
 
-  const directImages = findDirectImageNodes(selection)
-  const imageCount = directImages.length
-
-  // Get existing text from first selected text node (for rewrite/shorten)
   let selectedText: string | undefined
   const firstText = directText[0] || findTextNodesDeep(selection)[0]
-  if (firstText) {
-    selectedText = firstText.characters
-  }
+  if (firstText) selectedText = firstText.characters
 
-  const msg: SandboxMessage = {
-    type: 'selection-changed',
-    textCount,
-    imageCount,
-    selectedText,
-  }
-  figma.ui.postMessage(msg)
+  figma.ui.postMessage({
+    type: 'selection-changed', textCount, imageCount, selectedText,
+  } as SandboxMessage)
 }
 
 figma.on('selectionchange', notifySelectionChange)
 notifySelectionChange()
 
-// Handle messages from UI
+// ── Message Handler ──
+
 figma.ui.onmessage = async (msg: UIMessage) => {
   switch (msg.type) {
     case 'fill-selection': {
@@ -59,6 +49,9 @@ figma.ui.onmessage = async (msg: UIMessage) => {
     case 'auto-fill':
       await autoFill(msg.options)
       break
+    case 'bulk-fill':
+      await bulkFill(msg.category, msg.options)
+      break
     case 'ai-generate':
       await aiGenerate(msg.aiOptions)
       break
@@ -70,14 +63,41 @@ figma.ui.onmessage = async (msg: UIMessage) => {
       figma.ui.postMessage({ type: 'api-key-loaded', key } as SandboxMessage)
       break
     }
+    case 'save-preset': {
+      const presets = (await figma.clientStorage.getAsync(PRESETS_STORAGE)) || []
+      const idx = presets.findIndex((p: Preset) => p.id === msg.preset.id)
+      if (idx >= 0) presets[idx] = msg.preset
+      else presets.push(msg.preset)
+      await figma.clientStorage.setAsync(PRESETS_STORAGE, presets)
+      figma.ui.postMessage({ type: 'presets-loaded', presets } as SandboxMessage)
+      break
+    }
+    case 'load-presets': {
+      const presets = (await figma.clientStorage.getAsync(PRESETS_STORAGE)) || []
+      figma.ui.postMessage({ type: 'presets-loaded', presets } as SandboxMessage)
+      break
+    }
+    case 'delete-preset': {
+      let presets = (await figma.clientStorage.getAsync(PRESETS_STORAGE)) || []
+      presets = presets.filter((p: Preset) => p.id !== msg.id)
+      await figma.clientStorage.setAsync(PRESETS_STORAGE, presets)
+      figma.ui.postMessage({ type: 'presets-loaded', presets } as SandboxMessage)
+      break
+    }
+    case 'apply-preset':
+      await applyPreset(msg.preset)
+      break
+    case 'import-json':
+      await importJson(msg.data)
+      break
   }
 }
 
+// ── Fill Functions ──
+
 async function fillText(category: TextCategory, options: import('./types').GeneratorOptions) {
   let textNodes = findDirectTextNodes(figma.currentPage.selection)
-  if (textNodes.length === 0) {
-    textNodes = findTextNodesDeep(figma.currentPage.selection)
-  }
+  if (textNodes.length === 0) textNodes = findTextNodesDeep(figma.currentPage.selection)
   if (textNodes.length === 0) {
     figma.ui.postMessage({ type: 'fill-error', message: 'No text layers selected' } as SandboxMessage)
     return
@@ -89,11 +109,8 @@ async function fillText(category: TextCategory, options: import('./types').Gener
       await loadFontsForNode(node)
       node.characters = generate(category, options)
       filled++
-    } catch (e) {
-      console.error(`Failed to fill "${node.name}":`, e)
-    }
+    } catch (e) { console.error(`Fill fail "${node.name}":`, e) }
   }
-
   figma.ui.postMessage({ type: 'fill-complete', filled, skipped: textNodes.length - filled } as SandboxMessage)
 }
 
@@ -109,19 +126,54 @@ async function fillImages(category: 'avatar' | 'image', options: import('./types
     try {
       const width = Math.max(50, Math.min(Math.round(node.width), 1000))
       const height = Math.max(50, Math.min(Math.round(node.height), 1000))
-
-      const url = category === 'avatar'
-        ? generateAvatarUrl(options)
-        : generateImageUrl(options, width, height)
-
+      const url = category === 'avatar' ? generateAvatarUrl(options) : generateImageUrl(options, width, height)
       await fillNodeWithImage(node, url)
       filled++
-    } catch (e) {
-      console.error(`Failed to fill image "${node.name}":`, e)
-    }
+    } catch (e) { console.error(`Fill image fail "${node.name}":`, e) }
   }
-
   figma.ui.postMessage({ type: 'fill-complete', filled, skipped: imageNodes.length - filled } as SandboxMessage)
+}
+
+async function bulkFill(category: import('./types').Category, options: import('./types').GeneratorOptions) {
+  // Bulk fill: recurse deep into all selected frames/groups
+  if (category === 'avatar' || category === 'image') {
+    // For images, we need to find shapes deep
+    const allNodes = findImageNodesDeepFromSelection()
+    if (allNodes.length === 0) {
+      figma.ui.postMessage({ type: 'fill-error', message: 'No shape layers found' } as SandboxMessage)
+      return
+    }
+    let filled = 0
+    for (const node of allNodes) {
+      try {
+        const width = Math.max(50, Math.min(Math.round(node.width), 1000))
+        const height = Math.max(50, Math.min(Math.round(node.height), 1000))
+        const url = category === 'avatar' ? generateAvatarUrl(options) : generateImageUrl(options, width, height)
+        await fillNodeWithImage(node, url)
+        filled++
+      } catch (e) { console.error(e) }
+    }
+    figma.ui.postMessage({ type: 'fill-complete', filled, skipped: allNodes.length - filled } as SandboxMessage)
+  } else {
+    const textNodes = findTextNodesDeep(figma.currentPage.selection)
+    if (textNodes.length === 0) {
+      figma.ui.postMessage({ type: 'fill-error', message: 'No text layers found' } as SandboxMessage)
+      return
+    }
+    let filled = 0
+    for (const node of textNodes) {
+      try {
+        await loadFontsForNode(node)
+        node.characters = generate(category as TextCategory, options)
+        filled++
+      } catch (e) { console.error(e) }
+    }
+    figma.ui.postMessage({ type: 'fill-complete', filled, skipped: textNodes.length - filled } as SandboxMessage)
+  }
+}
+
+function findImageNodesDeepFromSelection(): SceneNode[] {
+  return findImageNodesDeep(figma.currentPage.selection)
 }
 
 async function aiGenerate(aiOptions: import('./types').AIOptions) {
@@ -132,30 +184,23 @@ async function aiGenerate(aiOptions: import('./types').AIOptions) {
   }
 
   let textNodes = findDirectTextNodes(figma.currentPage.selection)
-  if (textNodes.length === 0) {
-    textNodes = findTextNodesDeep(figma.currentPage.selection)
-  }
+  if (textNodes.length === 0) textNodes = findTextNodesDeep(figma.currentPage.selection)
   if (textNodes.length === 0) {
     figma.ui.postMessage({ type: 'fill-error', message: 'No text layers selected' } as SandboxMessage)
     return
   }
 
   figma.ui.postMessage({ type: 'ai-loading', loading: true } as SandboxMessage)
-
   let filled = 0
   try {
     for (const node of textNodes) {
       const existingText = node.characters
-      // Use text box width for character limit hint
       const maxLength = aiOptions.maxLength || Math.round(node.width / 5)
-
       const text = await generateAICopy(apiKey, { ...aiOptions, maxLength }, existingText)
-
       await loadFontsForNode(node)
       node.characters = text
       filled++
     }
-
     figma.ui.postMessage({ type: 'fill-complete', filled, skipped: textNodes.length - filled } as SandboxMessage)
   } catch (e: any) {
     figma.ui.postMessage({ type: 'fill-error', message: e.message || 'AI generation failed' } as SandboxMessage)
@@ -171,8 +216,7 @@ async function autoFill(options: import('./types').GeneratorOptions) {
     return
   }
 
-  let filled = 0
-  let skipped = 0
+  let filled = 0, skipped = 0
   for (const node of textNodes) {
     const category = parseLayerTag(node.name)
     if (!category) { skipped++; continue }
@@ -180,11 +224,57 @@ async function autoFill(options: import('./types').GeneratorOptions) {
       await loadFontsForNode(node)
       node.characters = generate(category, options)
       filled++
-    } catch (e) {
-      console.error(`Failed to auto-fill "${node.name}":`, e)
-      skipped++
-    }
+    } catch (e) { skipped++ }
+  }
+  figma.ui.postMessage({ type: 'fill-complete', filled, skipped } as SandboxMessage)
+}
+
+async function applyPreset(preset: Preset) {
+  const textNodes = findTextNodesDeep(figma.currentPage.selection)
+  if (textNodes.length === 0) {
+    figma.ui.postMessage({ type: 'fill-error', message: 'No text layers selected' } as SandboxMessage)
+    return
   }
 
+  let filled = 0, skipped = 0
+  for (const node of textNodes) {
+    const mapping = preset.mappings.find((m) =>
+      node.name.toLowerCase().includes(m.pattern.toLowerCase())
+    )
+    if (!mapping) { skipped++; continue }
+    try {
+      await loadFontsForNode(node)
+      node.characters = generate(mapping.category as TextCategory, mapping.options)
+      filled++
+    } catch (e) { skipped++ }
+  }
+  figma.ui.postMessage({ type: 'fill-complete', filled, skipped } as SandboxMessage)
+}
+
+async function importJson(data: JsonDataRow[]) {
+  const textNodes = findTextNodesDeep(figma.currentPage.selection)
+  if (textNodes.length === 0) {
+    figma.ui.postMessage({ type: 'fill-error', message: 'No text layers selected' } as SandboxMessage)
+    return
+  }
+
+  // Match text nodes by name to JSON keys
+  // Use first row of data for now (future: cycle through rows for repeated components)
+  const row = data[0]
+  if (!row) {
+    figma.ui.postMessage({ type: 'fill-error', message: 'No data rows found' } as SandboxMessage)
+    return
+  }
+
+  let filled = 0, skipped = 0
+  for (const node of textNodes) {
+    const value = row[node.name] || row[node.name.toLowerCase()]
+    if (!value) { skipped++; continue }
+    try {
+      await loadFontsForNode(node)
+      node.characters = String(value)
+      filled++
+    } catch (e) { skipped++ }
+  }
   figma.ui.postMessage({ type: 'fill-complete', filled, skipped } as SandboxMessage)
 }

@@ -22,6 +22,25 @@ export interface AIOptions {
   maxLength?: number
 }
 
+// Preset: saved fill configuration
+export interface Preset {
+  id: string
+  name: string
+  // Map of layer name pattern -> category + options
+  mappings: PresetMapping[]
+}
+
+export interface PresetMapping {
+  pattern: string
+  category: Category
+  options: GeneratorOptions
+}
+
+// JSON import row
+export interface JsonDataRow {
+  [layerName: string]: string
+}
+
 // UI -> Sandbox messages
 export type UIMessage =
   | { type: 'fill-selection'; category: Category; options: GeneratorOptions }
@@ -29,6 +48,12 @@ export type UIMessage =
   | { type: 'ai-generate'; aiOptions: AIOptions }
   | { type: 'save-api-key'; key: string }
   | { type: 'load-api-key' }
+  | { type: 'save-preset'; preset: Preset }
+  | { type: 'load-presets' }
+  | { type: 'delete-preset'; id: string }
+  | { type: 'apply-preset'; preset: Preset }
+  | { type: 'import-json'; data: JsonDataRow[] }
+  | { type: 'bulk-fill'; category: Category; options: GeneratorOptions }
 
 // Sandbox -> UI messages
 export type SandboxMessage =
@@ -37,3 +62,4 @@ export type SandboxMessage =
   | { type: 'fill-error'; message: string }
   | { type: 'ai-loading'; loading: boolean }
   | { type: 'api-key-loaded'; key: string }
+  | { type: 'presets-loaded'; presets: Preset[] }
