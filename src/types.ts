@@ -11,7 +11,7 @@ export interface GeneratorOptions {
   imageCategory?: string
 }
 
-export type AICopyType = 'headline' | 'tagline' | 'cta' | 'description' | 'bio' | 'rewrite' | 'shorten' | 'custom'
+export type AICopyType = 'headline' | 'tagline' | 'cta' | 'description' | 'bio' | 'rewrite' | 'shorten' | 'translate' | 'custom'
 export type AITone = 'professional' | 'casual' | 'playful' | 'luxury' | 'friendly' | 'urgent'
 
 export interface AIOptions {
@@ -20,6 +20,8 @@ export interface AIOptions {
   language: string
   customPrompt?: string
   maxLength?: number
+  brandVoice?: string
+  variations?: number
 }
 
 // Preset: saved fill configuration
@@ -48,6 +50,8 @@ export type UIMessage =
   | { type: 'ai-generate'; aiOptions: AIOptions }
   | { type: 'save-api-key'; key: string }
   | { type: 'load-api-key' }
+  | { type: 'save-brand-voice'; voice: string }
+  | { type: 'load-brand-voice' }
   | { type: 'save-preset'; preset: Preset }
   | { type: 'load-presets' }
   | { type: 'delete-preset'; id: string }
@@ -63,3 +67,4 @@ export type SandboxMessage =
   | { type: 'ai-loading'; loading: boolean }
   | { type: 'api-key-loaded'; key: string }
   | { type: 'presets-loaded'; presets: Preset[] }
+  | { type: 'brand-voice-loaded'; voice: string }

@@ -5,16 +5,12 @@ import type { Category, GeneratorOptions, SandboxMessage, UIMessage, AICopyType,
 // ── Constants ──
 
 const TEXT_CATS: { id: Category; icon: string; label: string }[] = [
-  { id: 'name', icon: '👤', label: 'Name' },
-  { id: 'email', icon: '✉', label: 'Email' },
-  { id: 'phone', icon: '📱', label: 'Phone' },
-  { id: 'date', icon: '📅', label: 'Date' },
+  { id: 'name', icon: '👤', label: 'Name' }, { id: 'email', icon: '✉', label: 'Email' },
+  { id: 'phone', icon: '📱', label: 'Phone' }, { id: 'date', icon: '📅', label: 'Date' },
   { id: 'price', icon: '💰', label: 'Price' },
 ]
-
 const IMG_CATS: { id: Category; icon: string; label: string }[] = [
-  { id: 'avatar', icon: '🧑', label: 'Avatar' },
-  { id: 'image', icon: '🖼', label: 'Image' },
+  { id: 'avatar', icon: '🧑', label: 'Avatar' }, { id: 'image', icon: '🖼', label: 'Image' },
 ]
 
 const LOCALES = [
@@ -46,9 +42,10 @@ const IMG_CATEGORIES = [
 ]
 const COPY_TYPES: { value: AICopyType; label: string }[] = [
   { value: 'headline', label: 'Headline' }, { value: 'tagline', label: 'Tagline' },
-  { value: 'cta', label: 'CTA Button' }, { value: 'description', label: 'Description' },
+  { value: 'cta', label: 'CTA' }, { value: 'description', label: 'Desc' },
   { value: 'bio', label: 'Bio' }, { value: 'rewrite', label: 'Rewrite' },
-  { value: 'shorten', label: 'Shorten' }, { value: 'custom', label: 'Custom' },
+  { value: 'shorten', label: 'Shorten' }, { value: 'translate', label: 'Translate' },
+  { value: 'custom', label: 'Custom' },
 ]
 const TONES: { value: AITone; label: string }[] = [
   { value: 'professional', label: 'Professional' }, { value: 'casual', label: 'Casual' },
@@ -60,36 +57,25 @@ const AI_LANGUAGES = [
   { value: 'ja', label: '日本語' }, { value: 'ko', label: '한국어' },
   { value: 'zh', label: '中文' }, { value: 'fr', label: 'Français' },
   { value: 'de', label: 'Deutsch' }, { value: 'es', label: 'Español' },
+  { value: 'pt', label: 'Português' }, { value: 'th', label: 'ภาษาไทย' },
 ]
 
 const BUILTIN_PRESETS: Preset[] = [
-  {
-    id: 'user-profile',
-    name: 'User Profile',
-    mappings: [
-      { pattern: 'name', category: 'name', options: { locale: 'en', gender: 'any' } },
-      { pattern: 'email', category: 'email', options: {} },
-      { pattern: 'phone', category: 'phone', options: { locale: 'us' } },
-    ],
-  },
-  {
-    id: 'ecommerce-card',
-    name: 'E-commerce Card',
-    mappings: [
-      { pattern: 'name', category: 'name', options: { locale: 'en' } },
-      { pattern: 'price', category: 'price', options: { currency: 'usd' } },
-      { pattern: 'date', category: 'date', options: { format: 'long-en' } },
-    ],
-  },
+  { id: 'user-profile', name: 'User Profile', mappings: [
+    { pattern: 'name', category: 'name', options: { locale: 'en', gender: 'any' } },
+    { pattern: 'email', category: 'email', options: {} },
+    { pattern: 'phone', category: 'phone', options: { locale: 'us' } },
+  ]},
+  { id: 'ecommerce-card', name: 'E-commerce Card', mappings: [
+    { pattern: 'name', category: 'name', options: { locale: 'en' } },
+    { pattern: 'price', category: 'price', options: { currency: 'usd' } },
+    { pattern: 'date', category: 'date', options: { format: 'long-en' } },
+  ]},
 ]
 
 type Tab = 'fill' | 'ai' | 'settings'
 
-function postMsg(msg: UIMessage) {
-  parent.postMessage({ pluginMessage: msg }, '*')
-}
-
-// ── App ──
+function postMsg(msg: UIMessage) { parent.postMessage({ pluginMessage: msg }, '*') }
 
 function App() {
   const [tab, setTab] = useState<Tab>('fill')
@@ -114,10 +100,12 @@ function App() {
   const [tone, setTone] = useState<AITone>('professional')
   const [aiLanguage, setAiLanguage] = useState('en')
   const [customPrompt, setCustomPrompt] = useState('')
+  const [abVariations, setAbVariations] = useState(false)
 
   // Settings
   const [apiKey, setApiKey] = useState('')
   const [keyVisible, setKeyVisible] = useState(false)
+  const [brandVoice, setBrandVoice] = useState('')
 
   // Presets
   const [presets, setPresets] = useState<Preset[]>([])
@@ -125,6 +113,7 @@ function App() {
   useEffect(() => {
     postMsg({ type: 'load-api-key' } as UIMessage)
     postMsg({ type: 'load-presets' } as UIMessage)
+    postMsg({ type: 'load-brand-voice' } as UIMessage)
   }, [])
 
   useEffect(() => {
@@ -143,6 +132,7 @@ function App() {
         case 'ai-loading': setAiLoading(msg.loading); break
         case 'api-key-loaded': setApiKey(msg.key); break
         case 'presets-loaded': setPresets(msg.presets); break
+        case 'brand-voice-loaded': setBrandVoice(msg.voice); break
       }
     }
     window.addEventListener('message', handler)
@@ -158,12 +148,8 @@ function App() {
     gender, format: dateFormat, currency, avatarStyle, imageCategory,
   }), [locale, phoneCountry, gender, dateFormat, currency, avatarStyle, imageCategory])
 
-  const handleQuickFill = useCallback((category: Category) => {
-    postMsg({ type: 'fill-selection', category, options: getOptions(category) })
-  }, [getOptions])
-
-  const handleBulkFill = useCallback((category: Category) => {
-    postMsg({ type: 'bulk-fill', category, options: getOptions(category) })
+  const handleQuickFill = useCallback((cat: Category) => {
+    postMsg({ type: 'fill-selection', category: cat, options: getOptions(cat) })
   }, [getOptions])
 
   const handleAutoFill = useCallback(() => {
@@ -172,43 +158,44 @@ function App() {
 
   const handleAIGenerate = useCallback(() => {
     if (!apiKey) { showToastMsg('Add OpenAI key in Settings'); setTab('settings'); return }
-    postMsg({ type: 'ai-generate', aiOptions: { copyType, tone, language: aiLanguage, customPrompt } })
-  }, [apiKey, copyType, tone, aiLanguage, customPrompt])
+    postMsg({
+      type: 'ai-generate',
+      aiOptions: {
+        copyType, tone, language: aiLanguage, customPrompt,
+        brandVoice: brandVoice || undefined,
+        variations: abVariations ? 3 : undefined,
+      },
+    })
+  }, [apiKey, copyType, tone, aiLanguage, customPrompt, brandVoice, abVariations])
 
   const handleSaveKey = useCallback(() => {
     postMsg({ type: 'save-api-key', key: apiKey }); showToastMsg('API key saved')
   }, [apiKey])
 
+  const handleSaveBrandVoice = useCallback(() => {
+    postMsg({ type: 'save-brand-voice', voice: brandVoice }); showToastMsg('Brand voice saved')
+  }, [brandVoice])
+
   const handleJsonImport = useCallback(() => {
     const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.json,.csv'
+    input.type = 'file'; input.accept = '.json,.csv'
     input.onchange = async () => {
-      const file = input.files?.[0]
-      if (!file) return
+      const file = input.files?.[0]; if (!file) return
       const text = await file.text()
       try {
         if (file.name.endsWith('.csv')) {
-          const rows = parseCsv(text)
-          postMsg({ type: 'import-json', data: rows })
+          postMsg({ type: 'import-json', data: parseCsv(text) })
         } else {
           const data = JSON.parse(text)
           postMsg({ type: 'import-json', data: Array.isArray(data) ? data : [data] })
         }
-      } catch (e) {
-        showToastMsg('Failed to parse file')
-      }
+      } catch { showToastMsg('Failed to parse file') }
     }
     input.click()
   }, [])
 
-  const handleApplyPreset = useCallback((preset: Preset) => {
-    postMsg({ type: 'apply-preset', preset })
-  }, [])
-
-  const handleDeletePreset = useCallback((id: string) => {
-    postMsg({ type: 'delete-preset', id })
-  }, [])
+  const handleApplyPreset = useCallback((p: Preset) => postMsg({ type: 'apply-preset', preset: p }), [])
+  const handleDeletePreset = useCallback((id: string) => postMsg({ type: 'delete-preset', id }), [])
 
   const hasText = textCount > 0
   const hasImage = imageCount > 0
@@ -235,7 +222,6 @@ function App() {
                 ))}
               </div>
             </div>
-
             <div class="section">
               <div class="section-title">Image Fill</div>
               <div class="quick-fill quick-fill-2">
@@ -246,7 +232,6 @@ function App() {
                 ))}
               </div>
             </div>
-
             <div class="section">
               <div class="options-toggle" onClick={() => setShowOptions(!showOptions)}>
                 <span class="options-toggle-label">Options</span>
@@ -279,9 +264,7 @@ function App() {
                 </div>
               )}
             </div>
-
             <div class="divider" />
-
             <div class="section">
               <div class="section-title">Auto Fill & Import</div>
               <div class="auto-fill-hint">
@@ -292,8 +275,6 @@ function App() {
                 <button class="btn btn-secondary flex-1" onClick={handleJsonImport}>Import JSON/CSV</button>
               </div>
             </div>
-
-            {/* Presets */}
             <div class="section">
               <div class="section-title">Presets</div>
               <div class="preset-list">
@@ -315,13 +296,12 @@ function App() {
           <>
             <div class="section">
               <div class="section-title">Copy Type</div>
-              <div class="quick-fill quick-fill-4">
+              <div class="quick-fill quick-fill-3">
                 {COPY_TYPES.map((ct) => (
                   <button class={`quick-btn ${copyType === ct.value ? 'active' : ''}`} onClick={() => setCopyType(ct.value)}>{ct.label}</button>
                 ))}
               </div>
             </div>
-
             <div class="section">
               <div class="option-row"><span class="option-label">Tone</span>
                 <select class="option-select" value={tone} onChange={(e) => setTone((e.target as HTMLSelectElement).value as AITone)}>
@@ -338,12 +318,20 @@ function App() {
               </div>
             )}
 
-            {(copyType === 'rewrite' || copyType === 'shorten') && selectedText && (
+            {(copyType === 'rewrite' || copyType === 'shorten' || copyType === 'translate') && selectedText && (
               <div class="section">
                 <div class="section-title">Current Text</div>
                 <div class="text-preview">{selectedText.slice(0, 200)}{selectedText.length > 200 ? '...' : ''}</div>
               </div>
             )}
+
+            {/* A/B Variations toggle */}
+            <div class="section">
+              <label class="checkbox-row">
+                <input type="checkbox" checked={abVariations} onChange={(e) => setAbVariations((e.target as HTMLInputElement).checked)} />
+                <span>A/B Variations (fill multiple layers with different versions)</span>
+              </label>
+            </div>
 
             <button class="btn btn-primary" disabled={!hasText || aiLoading} onClick={handleAIGenerate}>
               {aiLoading ? 'Generating...' : 'Generate & Apply'}
@@ -366,7 +354,17 @@ function App() {
                 <button class="btn-icon" onClick={() => setKeyVisible(!keyVisible)}>{keyVisible ? '🙈' : '👁'}</button>
               </div>
               <button class="btn btn-primary" onClick={handleSaveKey}>Save Key</button>
-              <div class="auto-fill-hint">Key stored locally. Never sent anywhere except OpenAI API. Uses gpt-4o-mini.</div>
+              <div class="auto-fill-hint">Key stored locally. Uses gpt-4o-mini.</div>
+            </div>
+
+            <div class="divider" />
+
+            <div class="section">
+              <div class="section-title">Brand Voice</div>
+              <textarea class="text-input" placeholder="Describe your brand's tone and style. E.g.: 'We are a modern fintech startup. Our voice is clear, confident, and approachable. Avoid jargon.'"
+                value={brandVoice} onInput={(e) => setBrandVoice((e.target as HTMLTextAreaElement).value)} rows={4} />
+              <button class="btn btn-secondary" onClick={handleSaveBrandVoice}>Save Brand Voice</button>
+              <div class="auto-fill-hint">Brand voice is automatically included in all AI copy generation.</div>
             </div>
           </>
         )}
@@ -382,7 +380,6 @@ function App() {
   )
 }
 
-// Simple CSV parser
 function parseCsv(text: string): Record<string, string>[] {
   const lines = text.trim().split('\n')
   if (lines.length < 2) return []

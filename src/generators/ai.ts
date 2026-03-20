@@ -4,7 +4,7 @@ const SYSTEM_PROMPT = `You are a UX copywriter for digital products. Generate co
 Return ONLY the generated text, no quotes, no explanation, no markdown.`
 
 function buildPrompt(options: AIOptions, existingText?: string): string {
-  const { copyType, tone, language, customPrompt, maxLength } = options
+  const { copyType, tone, language, customPrompt, maxLength, brandVoice, variations } = options
 
   const toneMap: Record<string, string> = {
     professional: 'professional and authoritative',
@@ -18,27 +18,39 @@ function buildPrompt(options: AIOptions, existingText?: string): string {
   const toneDesc = toneMap[tone] || tone
   const lengthHint = maxLength ? ` Keep it under ${maxLength} characters.` : ''
   const langHint = language !== 'en' ? ` Write in ${language}.` : ''
+  const brandHint = brandVoice ? `\n\nBrand voice guidelines: ${brandVoice}` : ''
+
+  // A/B variations
+  const varHint = (variations && variations > 1)
+    ? `\n\nGenerate exactly ${variations} different variations, separated by "|||". Each variation should be a complete alternative.`
+    : ''
+
+  let prompt = ''
 
   switch (copyType) {
     case 'headline':
-      return `Write a ${toneDesc} headline for a website or app.${lengthHint}${langHint}`
+      prompt = `Write a ${toneDesc} headline for a website or app.${lengthHint}${langHint}`; break
     case 'tagline':
-      return `Write a ${toneDesc} tagline or slogan.${lengthHint}${langHint}`
+      prompt = `Write a ${toneDesc} tagline or slogan.${lengthHint}${langHint}`; break
     case 'cta':
-      return `Write a ${toneDesc} call-to-action button text. Keep it very short (2-5 words).${langHint}`
+      prompt = `Write a ${toneDesc} call-to-action button text. Keep it very short (2-5 words).${langHint}`; break
     case 'description':
-      return `Write a ${toneDesc} product or service description.${lengthHint}${langHint}`
+      prompt = `Write a ${toneDesc} product or service description.${lengthHint}${langHint}`; break
     case 'bio':
-      return `Write a ${toneDesc} short bio or about text for a person or company.${lengthHint}${langHint}`
+      prompt = `Write a ${toneDesc} short bio or about text for a person or company.${lengthHint}${langHint}`; break
     case 'rewrite':
-      return `Rewrite the following text in a ${toneDesc} tone. Keep the same meaning:\n\n"${existingText}"${lengthHint}${langHint}`
+      prompt = `Rewrite the following text in a ${toneDesc} tone. Keep the same meaning:\n\n"${existingText}"${lengthHint}${langHint}`; break
     case 'shorten':
-      return `Shorten the following text while keeping the key message. Make it ${toneDesc}:\n\n"${existingText}"${lengthHint}${langHint}`
+      prompt = `Shorten the following text while keeping the key message. Make it ${toneDesc}:\n\n"${existingText}"${lengthHint}${langHint}`; break
+    case 'translate':
+      prompt = `Translate the following text to ${language}. Maintain the original tone and meaning:\n\n"${existingText}"`; break
     case 'custom':
-      return `${customPrompt || 'Write some copy.'}${lengthHint}${langHint} Use a ${toneDesc} tone.`
+      prompt = `${customPrompt || 'Write some copy.'}${lengthHint}${langHint} Use a ${toneDesc} tone.`; break
     default:
-      return `Write ${toneDesc} copy.${lengthHint}${langHint}`
+      prompt = `Write ${toneDesc} copy.${lengthHint}${langHint}`
   }
+
+  return prompt + brandHint + varHint
 }
 
 export async function generateAICopy(
@@ -60,27 +72,21 @@ export async function generateAICopy(
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: prompt },
       ],
-      max_tokens: 256,
+      max_tokens: 512,
       temperature: 0.8,
     }),
   })
 
   if (!response.ok) {
+    if (response.status === 401) throw new Error('Invalid API key. Check your OpenAI key in Settings.')
+    if (response.status === 429) throw new Error('Rate limit exceeded. Wait a moment and try again.')
     const errBody = await response.text()
-    if (response.status === 401) {
-      throw new Error('Invalid API key. Check your OpenAI key in Settings.')
-    }
-    if (response.status === 429) {
-      throw new Error('Rate limit exceeded. Wait a moment and try again.')
-    }
     throw new Error(`OpenAI API error (${response.status}): ${errBody}`)
   }
 
   const data = await response.json()
   const text = data.choices?.[0]?.message?.content?.trim()
-  if (!text) {
-    throw new Error('No response from OpenAI')
-  }
+  if (!text) throw new Error('No response from OpenAI')
 
   return text
 }

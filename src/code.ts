@@ -12,6 +12,7 @@ figma.showUI(__html__, { width: 300, height: 520, themeColors: true })
 
 const API_KEY_STORAGE = 'seedr-openai-api-key'
 const PRESETS_STORAGE = 'seedr-presets'
+const BRAND_VOICE_STORAGE = 'seedr-brand-voice'
 
 // ── Selection Change ──
 
@@ -90,6 +91,14 @@ figma.ui.onmessage = async (msg: UIMessage) => {
     case 'import-json':
       await importJson(msg.data)
       break
+    case 'save-brand-voice':
+      await figma.clientStorage.setAsync(BRAND_VOICE_STORAGE, msg.voice)
+      break
+    case 'load-brand-voice': {
+      const voice = await figma.clientStorage.getAsync(BRAND_VOICE_STORAGE) || ''
+      figma.ui.postMessage({ type: 'brand-voice-loaded', voice } as SandboxMessage)
+      break
+    }
   }
 }
 
@@ -193,13 +202,31 @@ async function aiGenerate(aiOptions: import('./types').AIOptions) {
   figma.ui.postMessage({ type: 'ai-loading', loading: true } as SandboxMessage)
   let filled = 0
   try {
-    for (const node of textNodes) {
-      const existingText = node.characters
-      const maxLength = aiOptions.maxLength || Math.round(node.width / 5)
-      const text = await generateAICopy(apiKey, { ...aiOptions, maxLength }, existingText)
-      await loadFontsForNode(node)
-      node.characters = text
-      filled++
+    // If A/B variations requested and multiple layers selected
+    if (aiOptions.variations && aiOptions.variations > 1 && textNodes.length > 1) {
+      // Generate all variations in one API call
+      const existingText = textNodes[0].characters
+      const maxLength = aiOptions.maxLength || Math.round(textNodes[0].width / 5)
+      const result = await generateAICopy(apiKey, { ...aiOptions, variations: textNodes.length, maxLength }, existingText)
+
+      // Split by ||| separator
+      const variations = result.split('|||').map((v: string) => v.trim()).filter(Boolean)
+
+      for (let i = 0; i < textNodes.length; i++) {
+        const text = variations[i] || variations[0]
+        await loadFontsForNode(textNodes[i])
+        textNodes[i].characters = text
+        filled++
+      }
+    } else {
+      for (const node of textNodes) {
+        const existingText = node.characters
+        const maxLength = aiOptions.maxLength || Math.round(node.width / 5)
+        const text = await generateAICopy(apiKey, { ...aiOptions, maxLength }, existingText)
+        await loadFontsForNode(node)
+        node.characters = text
+        filled++
+      }
     }
     figma.ui.postMessage({ type: 'fill-complete', filled, skipped: textNodes.length - filled } as SandboxMessage)
   } catch (e: any) {

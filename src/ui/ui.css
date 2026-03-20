@@ -76,6 +76,10 @@ body {
   grid-template-columns: repeat(2, 1fr);
 }
 
+.quick-fill-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .quick-fill-4 {
   grid-template-columns: repeat(4, 1fr);
 }
@@ -453,4 +457,22 @@ body {
   background: var(--figma-color-bg-danger-tertiary);
   color: var(--figma-color-text-danger);
   border-color: var(--figma-color-border-danger-strong);
+}
+
+/* Checkbox */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--figma-color-text-secondary);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  accent-color: var(--figma-color-bg-brand);
 }
