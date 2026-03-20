@@ -1,64 +1,32 @@
 import { render } from 'preact'
 import { useState, useEffect, useCallback, useRef } from 'preact/hooks'
 import type { Category, GeneratorOptions, SandboxMessage, UIMessage, AICopyType, AITone, Preset } from '../types'
+import { IconUser, IconMail, IconPhone, IconCalendar, IconDollar, IconAvatar, IconImage, IconChevron, IconSparkle, IconUpload, IconEye, IconEyeOff } from './icons'
 
-// ── Constants ──
+// ── Data ──
 
-const TEXT_CATS: { id: Category; icon: string; label: string }[] = [
-  { id: 'name', icon: '👤', label: 'Name' }, { id: 'email', icon: '✉', label: 'Email' },
-  { id: 'phone', icon: '📱', label: 'Phone' }, { id: 'date', icon: '📅', label: 'Date' },
-  { id: 'price', icon: '💰', label: 'Price' },
-]
-const IMG_CATS: { id: Category; icon: string; label: string }[] = [
-  { id: 'avatar', icon: '🧑', label: 'Avatar' }, { id: 'image', icon: '🖼', label: 'Image' },
+const TEXT_CATS = [
+  { id: 'name' as Category, icon: IconUser, label: 'Name' },
+  { id: 'email' as Category, icon: IconMail, label: 'Email' },
+  { id: 'phone' as Category, icon: IconPhone, label: 'Phone' },
+  { id: 'date' as Category, icon: IconCalendar, label: 'Date' },
+  { id: 'price' as Category, icon: IconDollar, label: 'Price' },
 ]
 
-const LOCALES = [
-  { value: 'en', label: 'English' }, { value: 'vi', label: 'Tiếng Việt' }, { value: 'ja', label: '日本語' },
+const IMG_CATS = [
+  { id: 'avatar' as Category, icon: IconAvatar, label: 'Avatar' },
+  { id: 'image' as Category, icon: IconImage, label: 'Image' },
 ]
-const PHONE_COUNTRIES = [
-  { value: 'us', label: 'US' }, { value: 'vn', label: 'Vietnam' }, { value: 'jp', label: 'Japan' },
-  { value: 'uk', label: 'UK' }, { value: 'kr', label: 'Korea' },
-]
-const DATE_FORMATS = [
-  { value: 'iso', label: '2024-03-15' }, { value: 'us', label: '03/15/2024' },
-  { value: 'eu', label: '15/03/2024' }, { value: 'long-en', label: 'Mar 15, 2024' },
-  { value: 'long-vi', label: '15 tháng 03, 2024' },
-]
-const CURRENCIES = [
-  { value: 'usd', label: 'USD ($)' }, { value: 'vnd', label: 'VND (₫)' },
-  { value: 'eur', label: 'EUR (€)' }, { value: 'jpy', label: 'JPY (¥)' }, { value: 'krw', label: 'KRW (₩)' },
-]
-const AVATAR_STYLES = [
-  { value: 'avataaars', label: 'Cartoon' }, { value: 'adventurer', label: 'Adventurer' },
-  { value: 'big-smile', label: 'Big Smile' }, { value: 'lorelei', label: 'Lorelei' },
-  { value: 'pixel-art', label: 'Pixel Art' }, { value: 'fun-emoji', label: 'Emoji' },
-  { value: 'photo', label: 'Real Photo' }, { value: 'initials', label: 'Initials' },
-]
-const IMG_CATEGORIES = [
-  { value: 'random', label: 'Random' }, { value: 'food', label: 'Food' }, { value: 'nature', label: 'Nature' },
-  { value: 'travel', label: 'Travel' }, { value: 'technology', label: 'Tech' }, { value: 'business', label: 'Business' },
-  { value: 'people', label: 'People' }, { value: 'animals', label: 'Animals' }, { value: 'city', label: 'City' },
-]
-const COPY_TYPES: { value: AICopyType; label: string }[] = [
-  { value: 'headline', label: 'Headline' }, { value: 'tagline', label: 'Tagline' },
-  { value: 'cta', label: 'CTA' }, { value: 'description', label: 'Desc' },
-  { value: 'bio', label: 'Bio' }, { value: 'rewrite', label: 'Rewrite' },
-  { value: 'shorten', label: 'Shorten' }, { value: 'translate', label: 'Translate' },
-  { value: 'custom', label: 'Custom' },
-]
-const TONES: { value: AITone; label: string }[] = [
-  { value: 'professional', label: 'Professional' }, { value: 'casual', label: 'Casual' },
-  { value: 'playful', label: 'Playful' }, { value: 'luxury', label: 'Luxury' },
-  { value: 'friendly', label: 'Friendly' }, { value: 'urgent', label: 'Urgent' },
-]
-const AI_LANGUAGES = [
-  { value: 'en', label: 'English' }, { value: 'vi', label: 'Tiếng Việt' },
-  { value: 'ja', label: '日本語' }, { value: 'ko', label: '한국어' },
-  { value: 'zh', label: '中文' }, { value: 'fr', label: 'Français' },
-  { value: 'de', label: 'Deutsch' }, { value: 'es', label: 'Español' },
-  { value: 'pt', label: 'Português' }, { value: 'th', label: 'ภาษาไทย' },
-]
+
+const LOCALES = [{ v: 'en', l: 'English' }, { v: 'vi', l: 'Tiếng Việt' }, { v: 'ja', l: '日本語' }]
+const PHONE_C = [{ v: 'us', l: 'US' }, { v: 'vn', l: 'Vietnam' }, { v: 'jp', l: 'Japan' }, { v: 'uk', l: 'UK' }, { v: 'kr', l: 'Korea' }]
+const DATE_F = [{ v: 'iso', l: '2024-03-15' }, { v: 'us', l: '03/15/2024' }, { v: 'eu', l: '15/03/2024' }, { v: 'long-en', l: 'Mar 15, 2024' }, { v: 'long-vi', l: '15 tháng 03, 2024' }]
+const CURR = [{ v: 'usd', l: 'USD ($)' }, { v: 'vnd', l: 'VND (₫)' }, { v: 'eur', l: 'EUR (€)' }, { v: 'jpy', l: 'JPY (¥)' }, { v: 'krw', l: 'KRW (₩)' }]
+const AVA_S = [{ v: 'avataaars', l: 'Cartoon' }, { v: 'adventurer', l: 'Adventurer' }, { v: 'big-smile', l: 'Big Smile' }, { v: 'lorelei', l: 'Lorelei' }, { v: 'pixel-art', l: 'Pixel Art' }, { v: 'fun-emoji', l: 'Emoji' }, { v: 'photo', l: 'Real Photo' }, { v: 'initials', l: 'Initials' }]
+const IMG_C = [{ v: 'random', l: 'Random' }, { v: 'food', l: 'Food' }, { v: 'nature', l: 'Nature' }, { v: 'travel', l: 'Travel' }, { v: 'technology', l: 'Tech' }, { v: 'business', l: 'Business' }, { v: 'people', l: 'People' }, { v: 'animals', l: 'Animals' }, { v: 'city', l: 'City' }]
+const COPY_T: { v: AICopyType; l: string }[] = [{ v: 'headline', l: 'Headline' }, { v: 'tagline', l: 'Tagline' }, { v: 'cta', l: 'CTA' }, { v: 'description', l: 'Desc' }, { v: 'bio', l: 'Bio' }, { v: 'rewrite', l: 'Rewrite' }, { v: 'shorten', l: 'Shorten' }, { v: 'translate', l: 'Translate' }, { v: 'custom', l: 'Custom' }]
+const TONE_O: { v: AITone; l: string }[] = [{ v: 'professional', l: 'Professional' }, { v: 'casual', l: 'Casual' }, { v: 'playful', l: 'Playful' }, { v: 'luxury', l: 'Luxury' }, { v: 'friendly', l: 'Friendly' }, { v: 'urgent', l: 'Urgent' }]
+const AI_LANG = [{ v: 'en', l: 'English' }, { v: 'vi', l: 'Tiếng Việt' }, { v: 'ja', l: '日本語' }, { v: 'ko', l: '한국어' }, { v: 'zh', l: '中文' }, { v: 'fr', l: 'Français' }, { v: 'de', l: 'Deutsch' }, { v: 'es', l: 'Español' }, { v: 'pt', l: 'Português' }, { v: 'th', l: 'ภาษาไทย' }]
 
 const BUILTIN_PRESETS: Preset[] = [
   { id: 'user-profile', name: 'User Profile', mappings: [
@@ -66,7 +34,7 @@ const BUILTIN_PRESETS: Preset[] = [
     { pattern: 'email', category: 'email', options: {} },
     { pattern: 'phone', category: 'phone', options: { locale: 'us' } },
   ]},
-  { id: 'ecommerce-card', name: 'E-commerce Card', mappings: [
+  { id: 'ecommerce', name: 'E-commerce Card', mappings: [
     { pattern: 'name', category: 'name', options: { locale: 'en' } },
     { pattern: 'price', category: 'price', options: { currency: 'usd' } },
     { pattern: 'date', category: 'date', options: { format: 'long-en' } },
@@ -74,8 +42,18 @@ const BUILTIN_PRESETS: Preset[] = [
 ]
 
 type Tab = 'fill' | 'ai' | 'settings'
+function post(msg: UIMessage) { parent.postMessage({ pluginMessage: msg }, '*') }
 
-function postMsg(msg: UIMessage) { parent.postMessage({ pluginMessage: msg }, '*') }
+// ── Select helper ──
+function Sel({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: { v: string; l: string }[] }) {
+  return (
+    <select class="field-select" value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}>
+      {items.map((i) => <option key={i.v} value={i.v}>{i.l}</option>)}
+    </select>
+  )
+}
+
+// ── App ──
 
 function App() {
   const [tab, setTab] = useState<Tab>('fill')
@@ -84,347 +62,267 @@ function App() {
   const [selectedText, setSelectedText] = useState('')
   const [toast, setToast] = useState<string | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
-  const [showOptions, setShowOptions] = useState(false)
+  const [showOpts, setShowOpts] = useState(false)
 
-  // Fill options
   const [locale, setLocale] = useState('en')
-  const [phoneCountry, setPhoneCountry] = useState('us')
-  const [gender, setGender] = useState<'any' | 'male' | 'female'>('any')
-  const [dateFormat, setDateFormat] = useState('iso')
+  const [phoneC, setPhoneC] = useState('us')
+  const [gender, setGender] = useState('any')
+  const [dateF, setDateF] = useState('iso')
   const [currency, setCurrency] = useState('usd')
-  const [avatarStyle, setAvatarStyle] = useState('avataaars')
-  const [imageCategory, setImageCategory] = useState('random')
+  const [avaStyle, setAvaStyle] = useState('avataaars')
+  const [imgCat, setImgCat] = useState('random')
 
-  // AI options
   const [copyType, setCopyType] = useState<AICopyType>('headline')
   const [tone, setTone] = useState<AITone>('professional')
-  const [aiLanguage, setAiLanguage] = useState('en')
+  const [aiLang, setAiLang] = useState('en')
   const [customPrompt, setCustomPrompt] = useState('')
-  const [abVariations, setAbVariations] = useState(false)
+  const [abVar, setAbVar] = useState(false)
 
-  // Settings
   const [apiKey, setApiKey] = useState('')
-  const [keyVisible, setKeyVisible] = useState(false)
+  const [keyVis, setKeyVis] = useState(false)
   const [brandVoice, setBrandVoice] = useState('')
-
-  // Presets
   const [presets, setPresets] = useState<Preset[]>([])
 
   useEffect(() => {
-    postMsg({ type: 'load-api-key' } as UIMessage)
-    postMsg({ type: 'load-presets' } as UIMessage)
-    postMsg({ type: 'load-brand-voice' } as UIMessage)
+    post({ type: 'load-api-key' } as UIMessage)
+    post({ type: 'load-presets' } as UIMessage)
+    post({ type: 'load-brand-voice' } as UIMessage)
   }, [])
 
   useEffect(() => {
-    const handler = (event: MessageEvent) => {
-      const msg = event.data.pluginMessage as SandboxMessage
-      if (!msg) return
-      switch (msg.type) {
-        case 'selection-changed':
-          setTextCount(msg.textCount); setImageCount(msg.imageCount)
-          if (msg.selectedText !== undefined) setSelectedText(msg.selectedText)
-          break
-        case 'fill-complete':
-          showToastMsg(`Filled ${msg.filled} layer${msg.filled !== 1 ? 's' : ''}${msg.skipped ? `, ${msg.skipped} skipped` : ''}`)
-          break
-        case 'fill-error': showToastMsg(msg.message); break
-        case 'ai-loading': setAiLoading(msg.loading); break
-        case 'api-key-loaded': setApiKey(msg.key); break
-        case 'presets-loaded': setPresets(msg.presets); break
-        case 'brand-voice-loaded': setBrandVoice(msg.voice); break
+    const h = (e: MessageEvent) => {
+      const m = e.data.pluginMessage as SandboxMessage
+      if (!m) return
+      switch (m.type) {
+        case 'selection-changed': setTextCount(m.textCount); setImageCount(m.imageCount); if (m.selectedText !== undefined) setSelectedText(m.selectedText); break
+        case 'fill-complete': notify(`Filled ${m.filled} layer${m.filled !== 1 ? 's' : ''}${m.skipped ? ` · ${m.skipped} skipped` : ''}`); break
+        case 'fill-error': notify(m.message); break
+        case 'ai-loading': setAiLoading(m.loading); break
+        case 'api-key-loaded': setApiKey(m.key); break
+        case 'presets-loaded': setPresets(m.presets); break
+        case 'brand-voice-loaded': setBrandVoice(m.voice); break
       }
     }
-    window.addEventListener('message', handler)
-    return () => window.removeEventListener('message', handler)
+    window.addEventListener('message', h)
+    return () => window.removeEventListener('message', h)
   }, [])
 
-  const toastTimer = useRef<number>(0)
-  const showToastMsg = useCallback((text: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current)
-    setToast(text)
-    toastTimer.current = window.setTimeout(() => setToast(null), 2500)
+  const timer = useRef<number>(0)
+  const notify = useCallback((t: string) => {
+    if (timer.current) clearTimeout(timer.current)
+    setToast(t); timer.current = window.setTimeout(() => setToast(null), 2500)
   }, [])
 
-  const getOptions = useCallback((category: Category): GeneratorOptions => ({
-    locale: category === 'phone' ? phoneCountry : locale,
-    gender, format: dateFormat, currency, avatarStyle, imageCategory,
-  }), [locale, phoneCountry, gender, dateFormat, currency, avatarStyle, imageCategory])
+  const opts = useCallback((cat: Category): GeneratorOptions => ({
+    locale: cat === 'phone' ? phoneC : locale,
+    gender: gender as any, format: dateF, currency, avatarStyle: avaStyle, imageCategory: imgCat,
+  }), [locale, phoneC, gender, dateF, currency, avaStyle, imgCat])
 
-  const handleQuickFill = useCallback((cat: Category) => {
-    postMsg({ type: 'fill-selection', category: cat, options: getOptions(cat) })
-  }, [getOptions])
+  const fill = useCallback((c: Category) => post({ type: 'fill-selection', category: c, options: opts(c) }), [opts])
+  const autoFill = useCallback(() => post({ type: 'auto-fill', options: opts('name') }), [opts])
 
-  const handleAutoFill = useCallback(() => {
-    postMsg({ type: 'auto-fill', options: getOptions('name') })
-  }, [getOptions])
+  const aiGen = useCallback(() => {
+    if (!apiKey) { notify('Add OpenAI key in Settings'); setTab('settings'); return }
+    post({ type: 'ai-generate', aiOptions: { copyType, tone, language: aiLang, customPrompt, brandVoice: brandVoice || undefined, variations: abVar ? 3 : undefined } })
+  }, [apiKey, copyType, tone, aiLang, customPrompt, brandVoice, abVar])
 
-  const handleAIGenerate = useCallback(() => {
-    if (!apiKey) { showToastMsg('Add OpenAI key in Settings'); setTab('settings'); return }
-    postMsg({
-      type: 'ai-generate',
-      aiOptions: {
-        copyType, tone, language: aiLanguage, customPrompt,
-        brandVoice: brandVoice || undefined,
-        variations: abVariations ? 3 : undefined,
-      },
-    })
-  }, [apiKey, copyType, tone, aiLanguage, customPrompt, brandVoice, abVariations])
+  const saveKey = useCallback(() => { post({ type: 'save-api-key', key: apiKey }); notify('API key saved') }, [apiKey])
+  const saveBrand = useCallback(() => { post({ type: 'save-brand-voice', voice: brandVoice }); notify('Brand voice saved') }, [brandVoice])
 
-  const handleSaveKey = useCallback(() => {
-    postMsg({ type: 'save-api-key', key: apiKey }); showToastMsg('API key saved')
-  }, [apiKey])
-
-  const handleSaveBrandVoice = useCallback(() => {
-    postMsg({ type: 'save-brand-voice', voice: brandVoice }); showToastMsg('Brand voice saved')
-  }, [brandVoice])
-
-  const handleJsonImport = useCallback(() => {
-    const input = document.createElement('input')
-    input.type = 'file'; input.accept = '.json,.csv'
-    input.onchange = async () => {
-      const file = input.files?.[0]; if (!file) return
-      const text = await file.text()
+  const importFile = useCallback(() => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,.csv'
+    inp.onchange = async () => {
+      const f = inp.files?.[0]; if (!f) return
+      const t = await f.text()
       try {
-        if (file.name.endsWith('.csv')) {
-          postMsg({ type: 'import-json', data: parseCsv(text) })
-        } else {
-          const data = JSON.parse(text)
-          postMsg({ type: 'import-json', data: Array.isArray(data) ? data : [data] })
-        }
-      } catch { showToastMsg('Failed to parse file') }
+        if (f.name.endsWith('.csv')) post({ type: 'import-json', data: parseCsv(t) })
+        else { const d = JSON.parse(t); post({ type: 'import-json', data: Array.isArray(d) ? d : [d] }) }
+      } catch { notify('Failed to parse file') }
     }
-    input.click()
+    inp.click()
   }, [])
 
-  const handleApplyPreset = useCallback((p: Preset) => postMsg({ type: 'apply-preset', preset: p }), [])
-  const handleDeletePreset = useCallback((id: string) => postMsg({ type: 'delete-preset', id }), [])
-
-  const hasText = textCount > 0
-  const hasImage = imageCount > 0
+  const hasT = textCount > 0, hasI = imageCount > 0
 
   return (
-    <div>
+    <>
       <div class="tabs">
-        <button class={`tab ${tab === 'fill' ? 'active' : ''}`} onClick={() => setTab('fill')}>Fill</button>
-        <button class={`tab ${tab === 'ai' ? 'active' : ''}`} onClick={() => setTab('ai')}>AI Copy</button>
-        <button class={`tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')}>Settings</button>
+        {(['fill', 'ai', 'settings'] as Tab[]).map((t) => (
+          <button key={t} class={`tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
+            {t === 'fill' ? 'Fill' : t === 'ai' ? 'AI Copy' : 'Settings'}
+          </button>
+        ))}
       </div>
 
-      <div class="container">
-        {/* ── Fill Tab ── */}
-        {tab === 'fill' && (
-          <>
+      <div class="scroll-area">
+        <div class="container">
+
+          {/* ═══ FILL ═══ */}
+          {tab === 'fill' && <>
             <div class="section">
-              <div class="section-title">Text Fill</div>
-              <div class="quick-fill">
+              <div class="section-label">Text</div>
+              <div class="fill-grid fill-grid-5">
                 {TEXT_CATS.map((c) => (
-                  <button class="quick-btn" disabled={!hasText} onClick={() => handleQuickFill(c.id)} title={c.label}>
-                    <span class="quick-btn-icon">{c.icon}</span>{c.label}
+                  <button key={c.id} class="fill-btn" disabled={!hasT} onClick={() => fill(c.id)}>
+                    <c.icon />{c.label}
                   </button>
                 ))}
               </div>
             </div>
+
             <div class="section">
-              <div class="section-title">Image Fill</div>
-              <div class="quick-fill quick-fill-2">
+              <div class="section-label">Image</div>
+              <div class="fill-grid fill-grid-2">
                 {IMG_CATS.map((c) => (
-                  <button class="quick-btn" disabled={!hasImage} onClick={() => handleQuickFill(c.id)} title={c.label}>
-                    <span class="quick-btn-icon">{c.icon}</span>{c.label}
+                  <button key={c.id} class="fill-btn" disabled={!hasI} onClick={() => fill(c.id)}>
+                    <c.icon />{c.label}
                   </button>
                 ))}
               </div>
             </div>
+
             <div class="section">
-              <div class="options-toggle" onClick={() => setShowOptions(!showOptions)}>
-                <span class="options-toggle-label">Options</span>
-                <span class={`options-toggle-arrow ${showOptions ? 'open' : ''}`}>▼</span>
+              <div class="options-header" onClick={() => setShowOpts(!showOpts)}>
+                <span class="options-header-text">Options</span>
+                <IconChevron open={showOpts} />
               </div>
-              {showOptions && (
-                <div class="options">
-                  <div class="option-row"><span class="option-label">Name</span>
-                    <select class="option-select" value={locale} onChange={(e) => setLocale((e.target as HTMLSelectElement).value)}>
-                      {LOCALES.map((l) => <option value={l.value}>{l.label}</option>)}</select></div>
-                  <div class="option-row"><span class="option-label">Gender</span>
-                    <select class="option-select" value={gender} onChange={(e) => setGender((e.target as HTMLSelectElement).value as any)}>
-                      <option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></div>
-                  <div class="option-row"><span class="option-label">Phone</span>
-                    <select class="option-select" value={phoneCountry} onChange={(e) => setPhoneCountry((e.target as HTMLSelectElement).value)}>
-                      {PHONE_COUNTRIES.map((c) => <option value={c.value}>{c.label}</option>)}</select></div>
-                  <div class="option-row"><span class="option-label">Date</span>
-                    <select class="option-select" value={dateFormat} onChange={(e) => setDateFormat((e.target as HTMLSelectElement).value)}>
-                      {DATE_FORMATS.map((f) => <option value={f.value}>{f.label}</option>)}</select></div>
-                  <div class="option-row"><span class="option-label">Currency</span>
-                    <select class="option-select" value={currency} onChange={(e) => setCurrency((e.target as HTMLSelectElement).value)}>
-                      {CURRENCIES.map((c) => <option value={c.value}>{c.label}</option>)}</select></div>
-                  <div class="divider" />
-                  <div class="option-row"><span class="option-label">Avatar</span>
-                    <select class="option-select" value={avatarStyle} onChange={(e) => setAvatarStyle((e.target as HTMLSelectElement).value)}>
-                      {AVATAR_STYLES.map((s) => <option value={s.value}>{s.label}</option>)}</select></div>
-                  <div class="option-row"><span class="option-label">Image</span>
-                    <select class="option-select" value={imageCategory} onChange={(e) => setImageCategory((e.target as HTMLSelectElement).value)}>
-                      {IMG_CATEGORIES.map((c) => <option value={c.value}>{c.label}</option>)}</select></div>
-                </div>
-              )}
+              {showOpts && <div class="options-body">
+                <div class="field"><span class="field-label">Name</span><Sel value={locale} onChange={setLocale} items={LOCALES} /></div>
+                <div class="field"><span class="field-label">Gender</span><Sel value={gender} onChange={setGender} items={[{ v: 'any', l: 'Any' }, { v: 'male', l: 'Male' }, { v: 'female', l: 'Female' }]} /></div>
+                <div class="field"><span class="field-label">Phone</span><Sel value={phoneC} onChange={setPhoneC} items={PHONE_C} /></div>
+                <div class="field"><span class="field-label">Date</span><Sel value={dateF} onChange={setDateF} items={DATE_F} /></div>
+                <div class="field"><span class="field-label">Currency</span><Sel value={currency} onChange={setCurrency} items={CURR} /></div>
+                <div class="divider" />
+                <div class="field"><span class="field-label">Avatar</span><Sel value={avaStyle} onChange={setAvaStyle} items={AVA_S} /></div>
+                <div class="field"><span class="field-label">Image</span><Sel value={imgCat} onChange={setImgCat} items={IMG_C} /></div>
+              </div>}
             </div>
+
             <div class="divider" />
+
             <div class="section">
-              <div class="section-title">Auto Fill & Import</div>
-              <div class="auto-fill-hint">
-                Fill by layer name: <span class="tag">#name</span> <span class="tag">#email</span> <span class="tag">#phone</span> <span class="tag">#date</span> <span class="tag">#price</span>
+              <div class="section-label">Auto Fill & Import</div>
+              <div class="tags-row">
+                {['#name', '#email', '#phone', '#date', '#price'].map((t) => <span key={t} class="code-tag">{t}</span>)}
               </div>
               <div class="btn-row">
-                <button class="btn btn-secondary flex-1" disabled={!hasText} onClick={handleAutoFill}>Auto Fill</button>
-                <button class="btn btn-secondary flex-1" onClick={handleJsonImport}>Import JSON/CSV</button>
+                <button class="btn btn-secondary" disabled={!hasT} onClick={autoFill}>Auto Fill</button>
+                <button class="btn btn-secondary" onClick={importFile}><IconUpload />Import</button>
               </div>
             </div>
+
             <div class="section">
-              <div class="section-title">Presets</div>
+              <div class="section-label">Presets</div>
               <div class="preset-list">
                 {[...BUILTIN_PRESETS, ...presets].map((p) => (
-                  <div class="preset-item" key={p.id}>
-                    <button class="preset-btn" disabled={!hasText} onClick={() => handleApplyPreset(p)}>{p.name}</button>
+                  <div class="preset-row" key={p.id}>
+                    <button class="preset-btn" disabled={!hasT} onClick={() => post({ type: 'apply-preset', preset: p })}>{p.name}</button>
                     {!BUILTIN_PRESETS.find((b) => b.id === p.id) && (
-                      <button class="preset-delete" onClick={() => handleDeletePreset(p.id)} title="Delete">x</button>
+                      <button class="preset-del" onClick={() => post({ type: 'delete-preset', id: p.id })}>x</button>
                     )}
                   </div>
                 ))}
               </div>
             </div>
-          </>
-        )}
+          </>}
 
-        {/* ── AI Copy Tab ── */}
-        {tab === 'ai' && (
-          <>
+          {/* ═══ AI COPY ═══ */}
+          {tab === 'ai' && <>
             <div class="section">
-              <div class="section-title">Copy Type</div>
-              <div class="quick-fill quick-fill-3">
-                {COPY_TYPES.map((ct) => (
-                  <button class={`quick-btn ${copyType === ct.value ? 'active' : ''}`} onClick={() => setCopyType(ct.value)}>{ct.label}</button>
+              <div class="section-label">Type</div>
+              <div class="fill-grid fill-grid-3">
+                {COPY_T.map((c) => (
+                  <button key={c.v} class={`fill-btn ${copyType === c.v ? 'selected' : ''}`} onClick={() => setCopyType(c.v)}>{c.l}</button>
                 ))}
               </div>
             </div>
+
             <div class="section">
-              <div class="option-row"><span class="option-label">Tone</span>
-                <select class="option-select" value={tone} onChange={(e) => setTone((e.target as HTMLSelectElement).value as AITone)}>
-                  {TONES.map((t) => <option value={t.value}>{t.label}</option>)}</select></div>
-              <div class="option-row"><span class="option-label">Language</span>
-                <select class="option-select" value={aiLanguage} onChange={(e) => setAiLanguage((e.target as HTMLSelectElement).value)}>
-                  {AI_LANGUAGES.map((l) => <option value={l.value}>{l.label}</option>)}</select></div>
+              <div class="field"><span class="field-label">Tone</span><Sel value={tone} onChange={(v) => setTone(v as AITone)} items={TONE_O} /></div>
+              <div class="field"><span class="field-label">Language</span><Sel value={aiLang} onChange={setAiLang} items={AI_LANG} /></div>
             </div>
 
-            {copyType === 'custom' && (
-              <div class="section">
-                <textarea class="text-input" placeholder="Describe what copy you need..." value={customPrompt}
-                  onInput={(e) => setCustomPrompt((e.target as HTMLTextAreaElement).value)} rows={3} />
-              </div>
-            )}
+            {copyType === 'custom' && <div class="section">
+              <textarea class="field-textarea" placeholder="Describe what copy you need..." value={customPrompt}
+                onInput={(e) => setCustomPrompt((e.target as HTMLTextAreaElement).value)} rows={3} />
+            </div>}
 
-            {(copyType === 'rewrite' || copyType === 'shorten' || copyType === 'translate') && selectedText && (
-              <div class="section">
-                <div class="section-title">Current Text</div>
-                <div class="text-preview">{selectedText.slice(0, 200)}{selectedText.length > 200 ? '...' : ''}</div>
-              </div>
-            )}
+            {(copyType === 'rewrite' || copyType === 'shorten' || copyType === 'translate') && selectedText && <div class="section">
+              <div class="section-label">Current text</div>
+              <div class="text-preview">{selectedText.slice(0, 200)}{selectedText.length > 200 ? '...' : ''}</div>
+            </div>}
 
-            {/* A/B Variations toggle */}
-            <div class="section">
-              <label class="checkbox-row">
-                <input type="checkbox" checked={abVariations} onChange={(e) => setAbVariations((e.target as HTMLInputElement).checked)} />
-                <span>A/B Variations (fill multiple layers with different versions)</span>
-              </label>
-            </div>
+            <label class="check-label">
+              <input type="checkbox" checked={abVar} onChange={(e) => setAbVar((e.target as HTMLInputElement).checked)} />
+              A/B Variations — different copy for each layer
+            </label>
 
-            <button class="btn btn-primary" disabled={!hasText || aiLoading} onClick={handleAIGenerate}>
-              {aiLoading ? 'Generating...' : 'Generate & Apply'}
+            <button class="btn btn-primary" disabled={!hasT || aiLoading} onClick={aiGen}>
+              {aiLoading ? <><span class="spinner" /> Generating...</> : <><IconSparkle /> Generate & Apply</>}
             </button>
 
-            {!apiKey && (
-              <div class="hint-box">No API key. Go to <button class="link-btn" onClick={() => setTab('settings')}>Settings</button> to add your OpenAI key.</div>
-            )}
-          </>
-        )}
+            {!apiKey && <div class="alert alert-warning">
+              No API key configured. <button class="link-btn" onClick={() => setTab('settings')}>Add key</button>
+            </div>}
+          </>}
 
-        {/* ── Settings Tab ── */}
-        {tab === 'settings' && (
-          <>
+          {/* ═══ SETTINGS ═══ */}
+          {tab === 'settings' && <>
             <div class="section">
-              <div class="section-title">OpenAI API Key</div>
-              <div class="key-input-row">
-                <input class="text-input-single" type={keyVisible ? 'text' : 'password'} placeholder="sk-..."
+              <div class="section-label">OpenAI API Key</div>
+              <div class="field">
+                <input class="field-input" type={keyVis ? 'text' : 'password'} placeholder="sk-..."
                   value={apiKey} onInput={(e) => setApiKey((e.target as HTMLInputElement).value)} />
-                <button class="btn-icon" onClick={() => setKeyVisible(!keyVisible)}>{keyVisible ? '🙈' : '👁'}</button>
+                <button class="icon-btn" onClick={() => setKeyVis(!keyVis)}>
+                  {keyVis ? <IconEyeOff /> : <IconEye />}
+                </button>
               </div>
-              <button class="btn btn-primary" onClick={handleSaveKey}>Save Key</button>
-              <div class="auto-fill-hint">Key stored locally. Uses gpt-4o-mini.</div>
+              <button class="btn btn-primary" onClick={saveKey}>Save Key</button>
+              <p class="hint">Stored locally in Figma. Only sent to OpenAI API. Model: gpt-4o-mini.</p>
             </div>
 
             <div class="divider" />
 
             <div class="section">
-              <div class="section-title">Brand Voice</div>
-              <textarea class="text-input" placeholder="Describe your brand's tone and style. E.g.: 'We are a modern fintech startup. Our voice is clear, confident, and approachable. Avoid jargon.'"
-                value={brandVoice} onInput={(e) => setBrandVoice((e.target as HTMLTextAreaElement).value)} rows={4} />
-              <button class="btn btn-secondary" onClick={handleSaveBrandVoice}>Save Brand Voice</button>
-              <div class="auto-fill-hint">Brand voice is automatically included in all AI copy generation.</div>
+              <div class="section-label">Brand Voice</div>
+              <textarea class="field-textarea" rows={4} placeholder="Describe your brand tone. E.g.: 'Modern fintech, clear and confident. Avoid jargon.'"
+                value={brandVoice} onInput={(e) => setBrandVoice((e.target as HTMLTextAreaElement).value)} />
+              <button class="btn btn-secondary" onClick={saveBrand}>Save Brand Voice</button>
+              <p class="hint">Automatically applied to all AI-generated copy.</p>
             </div>
-          </>
-        )}
+          </>}
+
+        </div>
       </div>
 
       <div class="status-bar">
-        {(hasText || hasImage)
-          ? [hasText ? `${textCount} text` : '', hasImage ? `${imageCount} shape` : ''].filter(Boolean).join(', ') + ' selected'
-          : 'Select layers to fill'}
+        {(hasT || hasI)
+          ? [hasT ? `${textCount} text` : '', hasI ? `${imageCount} shape` : ''].filter(Boolean).join(' · ') + ' selected'
+          : 'Select layers to get started'}
       </div>
-      {toast && <div class="toast success">{toast}</div>}
-    </div>
+
+      {toast && <div class="toast">{toast}</div>}
+    </>
   )
 }
 
-// CSV parser that handles quoted fields with commas
 function parseCsvLine(line: string): string[] {
-  const fields: string[] = []
-  let current = ''
-  let inQuotes = false
-
+  const fields: string[] = []; let cur = '', inQ = false
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
-    if (inQuotes) {
-      if (ch === '"') {
-        if (i + 1 < line.length && line[i + 1] === '"') {
-          current += '"'; i++ // escaped quote
-        } else {
-          inQuotes = false
-        }
-      } else {
-        current += ch
-      }
-    } else {
-      if (ch === '"') {
-        inQuotes = true
-      } else if (ch === ',') {
-        fields.push(current.trim())
-        current = ''
-      } else {
-        current += ch
-      }
-    }
+    const c = line[i]
+    if (inQ) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++ } else inQ = false } else cur += c }
+    else { if (c === '"') inQ = true; else if (c === ',') { fields.push(cur.trim()); cur = '' } else cur += c }
   }
-  fields.push(current.trim())
-  return fields
+  fields.push(cur.trim()); return fields
 }
 
 function parseCsv(text: string): Record<string, string>[] {
   const lines = text.trim().split('\n').map((l) => l.replace(/\r$/, ''))
   if (lines.length < 2) return []
-  const headers = parseCsvLine(lines[0])
+  const h = parseCsvLine(lines[0])
   return lines.slice(1).filter((l) => l.trim()).map((line) => {
-    const values = parseCsvLine(line)
-    const row: Record<string, string> = {}
-    headers.forEach((h, i) => { row[h] = values[i] || '' })
-    return row
+    const v = parseCsvLine(line); const row: Record<string, string> = {}
+    h.forEach((k, i) => { row[k] = v[i] || '' }); return row
   })
 }
 
