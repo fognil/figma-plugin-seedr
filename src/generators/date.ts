@@ -14,10 +14,20 @@ export function generateDate(options: GeneratorOptions = {}): string {
 
   const pad = (n: number) => String(n).padStart(2, '0')
 
-  return format
-    .replace('YYYY', String(year))
-    .replace('YY', String(year).slice(2))
-    .replace('MMM', MONTHS_SHORT[month - 1])
-    .replace('MM', pad(month))
-    .replace('DD', pad(day))
+  // Use placeholder tokens to avoid replace chain conflicts
+  // e.g. "MMM" replace could be partially matched by later "MM" replace
+  let result = format
+  result = result.replace('YYYY', String(year))
+  result = result.replace('YY', String(year).slice(2))
+
+  // Replace MMM before MM — use a placeholder to prevent MM matching inside month name
+  if (result.includes('MMM')) {
+    result = result.replace('MMM', MONTHS_SHORT[month - 1])
+  } else {
+    result = result.replace('MM', pad(month))
+  }
+
+  result = result.replace('DD', pad(day))
+
+  return result
 }

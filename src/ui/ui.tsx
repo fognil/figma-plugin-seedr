@@ -4,7 +4,7 @@ import type { Category, GeneratorOptions, SandboxMessage, UIMessage } from '../t
 
 const CATEGORIES: { id: Category; icon: string; label: string }[] = [
   { id: 'name', icon: '👤', label: 'Name' },
-  { id: 'email', icon: '✉️', label: 'Email' },
+  { id: 'email', icon: '✉', label: 'Email' },
   { id: 'phone', icon: '📱', label: 'Phone' },
   { id: 'date', icon: '📅', label: 'Date' },
   { id: 'price', icon: '💰', label: 'Price' },
@@ -14,6 +14,14 @@ const LOCALES = [
   { value: 'en', label: 'English' },
   { value: 'vi', label: 'Tiếng Việt' },
   { value: 'ja', label: '日本語' },
+]
+
+const PHONE_COUNTRIES = [
+  { value: 'us', label: 'US' },
+  { value: 'vn', label: 'Vietnam' },
+  { value: 'jp', label: 'Japan' },
+  { value: 'uk', label: 'UK' },
+  { value: 'kr', label: 'Korea' },
 ]
 
 const DATE_FORMATS = [
@@ -34,17 +42,17 @@ const CURRENCIES = [
 ]
 
 function App() {
-  const [selectedCategory, setSelectedCategory] = useState<Category>('name')
   const [textCount, setTextCount] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
+  const [showOptions, setShowOptions] = useState(false)
 
-  // Options
+  // Options state
   const [locale, setLocale] = useState('en')
+  const [phoneCountry, setPhoneCountry] = useState('us')
   const [gender, setGender] = useState<'any' | 'male' | 'female'>('any')
   const [dateFormat, setDateFormat] = useState('iso')
   const [currency, setCurrency] = useState('usd')
 
-  // Listen for messages from sandbox
   useEffect(() => {
     const handler = (event: MessageEvent) => {
       const msg = event.data.pluginMessage as SandboxMessage
@@ -53,141 +61,118 @@ function App() {
       if (msg.type === 'selection-changed') {
         setTextCount(msg.count)
       } else if (msg.type === 'fill-complete') {
-        showToast(`Filled ${msg.filled} layer${msg.filled !== 1 ? 's' : ''}${msg.skipped ? `, ${msg.skipped} skipped` : ''}`)
+        showToastMsg(`Filled ${msg.filled} layer${msg.filled !== 1 ? 's' : ''}${msg.skipped ? `, ${msg.skipped} skipped` : ''}`, true)
       } else if (msg.type === 'fill-error') {
-        showToast(msg.message)
+        showToastMsg(msg.message, false)
       }
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
   }, [])
 
-  const showToast = useCallback((text: string) => {
+  const showToastMsg = useCallback((text: string, success: boolean = false) => {
     setToast(text)
     setTimeout(() => setToast(null), 2000)
   }, [])
 
-  const getOptions = useCallback((): GeneratorOptions => {
-    return { locale, gender, format: dateFormat, currency }
-  }, [locale, gender, dateFormat, currency])
+  const getOptions = useCallback((category: Category): GeneratorOptions => {
+    const effectiveLocale = category === 'phone' ? phoneCountry : locale
+    return { locale: effectiveLocale, gender, format: dateFormat, currency }
+  }, [locale, phoneCountry, gender, dateFormat, currency])
 
-  const handleFill = useCallback(() => {
+  // Quick Fill: 1-click fill
+  const handleQuickFill = useCallback((category: Category) => {
     const msg: UIMessage = {
       type: 'fill-selection',
-      category: selectedCategory,
-      options: getOptions(),
-    }
-    parent.postMessage({ pluginMessage: msg }, '*')
-  }, [selectedCategory, getOptions])
-
-  const handleAutoFill = useCallback(() => {
-    const msg: UIMessage = {
-      type: 'auto-fill',
-      options: getOptions(),
+      category,
+      options: getOptions(category),
     }
     parent.postMessage({ pluginMessage: msg }, '*')
   }, [getOptions])
 
-  const renderOptions = () => {
-    switch (selectedCategory) {
-      case 'name':
-        return (
-          <>
-            <div class="option-row">
-              <span class="option-label">Country</span>
-              <select class="option-select" value={locale} onChange={(e) => setLocale((e.target as HTMLSelectElement).value)}>
-                {LOCALES.map((l) => <option value={l.value}>{l.label}</option>)}
-              </select>
-            </div>
-            <div class="option-row">
-              <span class="option-label">Gender</span>
-              <select class="option-select" value={gender} onChange={(e) => setGender((e.target as HTMLSelectElement).value as 'any' | 'male' | 'female')}>
-                <option value="any">Any</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-              </select>
-            </div>
-          </>
-        )
-      case 'phone':
-        return (
-          <div class="option-row">
-            <span class="option-label">Country</span>
-            <select class="option-select" value={locale} onChange={(e) => setLocale((e.target as HTMLSelectElement).value)}>
-              <option value="us">US</option>
-              <option value="vn">Vietnam</option>
-              <option value="jp">Japan</option>
-              <option value="uk">UK</option>
-              <option value="kr">Korea</option>
-            </select>
-          </div>
-        )
-      case 'date':
-        return (
-          <div class="option-row">
-            <span class="option-label">Format</span>
-            <select class="option-select" value={dateFormat} onChange={(e) => setDateFormat((e.target as HTMLSelectElement).value)}>
-              {DATE_FORMATS.map((f) => <option value={f.value}>{f.label}</option>)}
-            </select>
-          </div>
-        )
-      case 'price':
-        return (
-          <div class="option-row">
-            <span class="option-label">Currency</span>
-            <select class="option-select" value={currency} onChange={(e) => setCurrency((e.target as HTMLSelectElement).value)}>
-              {CURRENCIES.map((c) => <option value={c.value}>{c.label}</option>)}
-            </select>
-          </div>
-        )
-      default:
-        return null
+  const handleAutoFill = useCallback(() => {
+    const msg: UIMessage = {
+      type: 'auto-fill',
+      options: getOptions('name'), // auto-fill uses defaults
     }
-  }
+    parent.postMessage({ pluginMessage: msg }, '*')
+  }, [getOptions])
+
+  const disabled = textCount === 0
 
   return (
     <div>
       <div class="container">
-        {/* Category picker */}
+        {/* Quick Fill — 1-click buttons */}
         <div class="section">
-          <div class="section-title">Fill with</div>
-          <div class="categories">
+          <div class="section-title">Quick Fill</div>
+          <div class="quick-fill">
             {CATEGORIES.map((cat) => (
               <button
-                class={`category-btn ${selectedCategory === cat.id ? 'active' : ''}`}
-                onClick={() => setSelectedCategory(cat.id)}
+                class="quick-btn"
+                disabled={disabled}
+                onClick={() => handleQuickFill(cat.id)}
+                title={`Fill with ${cat.label}`}
               >
-                <span class="category-icon">{cat.icon}</span>
+                <span class="quick-btn-icon">{cat.icon}</span>
                 {cat.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Options */}
+        {/* Options — collapsible */}
         <div class="section">
-          <div class="section-title">Options</div>
-          <div class="options">
-            {renderOptions()}
+          <div class="options-toggle" onClick={() => setShowOptions(!showOptions)}>
+            <span class="options-toggle-label">Options</span>
+            <span class={`options-toggle-arrow ${showOptions ? 'open' : ''}`}>▼</span>
           </div>
-        </div>
 
-        {/* Fill button */}
-        <button
-          class="btn btn-primary"
-          disabled={textCount === 0}
-          onClick={handleFill}
-        >
-          Fill Selected ({textCount} layer{textCount !== 1 ? 's' : ''})
-        </button>
+          {showOptions && (
+            <div class="options">
+              <div class="option-row">
+                <span class="option-label">Name</span>
+                <select class="option-select" value={locale} onChange={(e) => setLocale((e.target as HTMLSelectElement).value)}>
+                  {LOCALES.map((l) => <option value={l.value}>{l.label}</option>)}
+                </select>
+              </div>
+              <div class="option-row">
+                <span class="option-label">Gender</span>
+                <select class="option-select" value={gender} onChange={(e) => setGender((e.target as HTMLSelectElement).value as 'any' | 'male' | 'female')}>
+                  <option value="any">Any</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+              <div class="option-row">
+                <span class="option-label">Phone</span>
+                <select class="option-select" value={phoneCountry} onChange={(e) => setPhoneCountry((e.target as HTMLSelectElement).value)}>
+                  {PHONE_COUNTRIES.map((c) => <option value={c.value}>{c.label}</option>)}
+                </select>
+              </div>
+              <div class="option-row">
+                <span class="option-label">Date</span>
+                <select class="option-select" value={dateFormat} onChange={(e) => setDateFormat((e.target as HTMLSelectElement).value)}>
+                  {DATE_FORMATS.map((f) => <option value={f.value}>{f.label}</option>)}
+                </select>
+              </div>
+              <div class="option-row">
+                <span class="option-label">Currency</span>
+                <select class="option-select" value={currency} onChange={(e) => setCurrency((e.target as HTMLSelectElement).value)}>
+                  {CURRENCIES.map((c) => <option value={c.value}>{c.label}</option>)}
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
 
         <div class="divider" />
 
-        {/* Auto-fill */}
+        {/* Auto Fill */}
         <div class="section">
           <div class="section-title">Auto Fill</div>
           <div class="auto-fill-hint">
-            Fill layers by name tag:{' '}
+            Fill by layer name:{' '}
             <span class="tag">#name</span>{' '}
             <span class="tag">#email</span>{' '}
             <span class="tag">#phone</span>{' '}
@@ -196,7 +181,7 @@ function App() {
           </div>
           <button
             class="btn btn-secondary"
-            disabled={textCount === 0}
+            disabled={disabled}
             onClick={handleAutoFill}
           >
             Auto Fill by Layer Name
@@ -213,7 +198,7 @@ function App() {
       </div>
 
       {/* Toast */}
-      {toast && <div class="toast">{toast}</div>}
+      {toast && <div class={`toast success`}>{toast}</div>}
     </div>
   )
 }

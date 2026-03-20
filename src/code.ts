@@ -3,7 +3,7 @@ import { generate } from './generators'
 import { parseLayerTag } from './utils/parser'
 import { findDirectTextNodes, findTextNodesDeep, loadFontsForNode } from './utils/text'
 
-figma.showUI(__html__, { width: 280, height: 440 })
+figma.showUI(__html__, { width: 280, height: 320, themeColors: true })
 
 // Notify UI about current selection
 function notifySelectionChange() {

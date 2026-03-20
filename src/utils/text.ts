@@ -3,8 +3,14 @@ export async function loadFontsForNode(node: TextNode): Promise<void> {
   const len = node.characters.length
   if (len === 0) {
     // Empty text node — load the default font
-    const font = node.fontName as FontName
-    await figma.loadFontAsync(font)
+    // fontName could be figma.mixed symbol in rare cases, guard against it
+    const font = node.fontName
+    if (typeof font === 'object' && 'family' in font) {
+      await figma.loadFontAsync(font as FontName)
+    } else {
+      // Fallback: try loading Inter Regular
+      await figma.loadFontAsync({ family: 'Inter', style: 'Regular' })
+    }
     return
   }
 
